@@ -16,6 +16,7 @@ export interface UserProfile {
 
 interface AuthState {
   accessToken: string | null;
+  sessionVersion: number;
   isAuthenticated: boolean;
   user: UserProfile | null;
   setAccessToken: (token: string | null) => void;
@@ -25,12 +26,13 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
+  sessionVersion: 0,
   isAuthenticated: false,
   user: null,
   setAccessToken: (token) =>
-    set({ accessToken: token, isAuthenticated: !!token }),
+    set((state) => ({ accessToken: token, isAuthenticated: !!token, sessionVersion: state.sessionVersion + 1 })),
   setUser: (user) => set({ user }),
-  clear: () => set({ accessToken: null, isAuthenticated: false, user: null }),
+  clear: () => set((state) => ({ accessToken: null, isAuthenticated: false, user: null, sessionVersion: state.sessionVersion + 1 })),
 }));
 
 export function getAuthHeader(): Record<string, string> {

@@ -8,7 +8,7 @@ describe("SubscriptionCard", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders 'No active subscription' state when has_active_subscription is false", async () => {
+  it("renders 'No active plan' state when has_active_subscription is false", async () => {
     vi.spyOn(apiClientModule, "apiClient").mockResolvedValueOnce({
       has_active_subscription: false,
       subscription: null,
@@ -17,9 +17,9 @@ describe("SubscriptionCard", () => {
 
     render(<SubscriptionCard />);
 
-    expect(await screen.findByText("No active subscription")).toBeInTheDocument();
+    expect(await screen.findByText("No active plan")).toBeInTheDocument();
     expect(
-      screen.getByText(/You are currently on the Free \/ Demo tier. Subscribe to a plan below/i)
+      screen.getByText("Compare plans below to see what’s included.")
     ).toBeInTheDocument();
   });
 
@@ -67,7 +67,7 @@ describe("SubscriptionCard", () => {
 
     render(<SubscriptionCard />);
 
-    expect(await screen.findByText("Signal Execution Paused")).toBeInTheDocument();
+    expect(await screen.findByText("Trading from this provider is paused")).toBeInTheDocument();
     expect(screen.getByText("suspended")).toBeInTheDocument();
     expect(screen.getByText(/Your signal provider is currently suspended/i)).toBeInTheDocument();
   });
@@ -78,7 +78,7 @@ describe("SubscriptionCard", () => {
 
     render(<SubscriptionCard />);
 
-    expect(await screen.findByText("Failed to load subscription status")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t load your plan.")).toBeInTheDocument();
 
     // Retry
     apiClientSpy.mockResolvedValueOnce({
@@ -87,9 +87,9 @@ describe("SubscriptionCard", () => {
       notifications: [],
     });
 
-    const retryBtn = screen.getByRole("button", { name: "Retry" });
+    const retryBtn = screen.getByRole("button", { name: "Try again" });
     fireEvent.click(retryBtn);
 
-    expect(await screen.findByText("No active subscription")).toBeInTheDocument();
+    expect(await screen.findByText("No active plan")).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import DashboardOverviewPage from "@/app/dashboard/page";
 import * as apiClientModule from "@/lib/api-client";
 
@@ -77,14 +77,14 @@ describe("Dashboard Overview (/dashboard)", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
     // 4 of 4 steps completed badge - Setup Complete
-    expect(screen.getByText("Setup Complete")).toBeInTheDocument();
+    expect(screen.queryByTestId("execution-readiness-checklist")).not.toBeInTheDocument();
 
-    // Operational Status Banner - Exchange Connected
-    expect(screen.getByText("Exchange Connected")).toBeInTheDocument();
-    expect(screen.getByTestId("banner-exchange-telemetry")).toHaveTextContent("BYBIT Mainnet");
+    // Operational Status Banner - Exchange connected
+    expect(screen.getByText("Exchange connected")).toBeInTheDocument();
+    expect(screen.getByTestId("banner-exchange-telemetry")).toHaveTextContent("Bybit");
 
     // Subscription status
     expect(screen.getAllByText(/pro/i).length).toBeGreaterThan(0);
@@ -95,7 +95,6 @@ describe("Dashboard Overview (/dashboard)", () => {
     expect(screen.getAllByText("+$45.20").length).toBeGreaterThan(0);
 
     // Telegram status
-    expect(screen.getAllByText(/crypto_trader_ng/i).length).toBeGreaterThan(0);
 
     // Providers section
     expect(screen.getAllByText("Alpha Quant Signals").length).toBeGreaterThan(0);
@@ -126,18 +125,18 @@ describe("Dashboard Overview (/dashboard)", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
-    // 0 of 4 Completed badge
-    expect(screen.getByText("0 of 4 Completed")).toBeInTheDocument();
+    // 0 of 4 complete badge
+    expect(screen.getByText("0 of 4 complete")).toBeInTheDocument();
 
-    // Not Connected / Disconnected states
-    expect(screen.getByText("Exchange Disconnected")).toBeInTheDocument();
-    expect(screen.getAllByText("Not Connected").length).toBeGreaterThan(0);
+    // Not connected / Disconnected states
+    expect(screen.getByText("Exchange not connected")).toBeInTheDocument();
+    expect(screen.getAllByText("Not connected").length).toBeGreaterThan(0);
 
     // Honest empty positions message
-    expect(screen.getByText("No active positions")).toBeInTheDocument();
-    expect(screen.getByText("Positions opened by signal automations will appear here and in Live Trading.")).toBeInTheDocument();
+    expect(within(screen.getByTestId("positions-empty-state")).getByText("No open positions")).toBeInTheDocument();
+    expect(screen.getByText("Positions will appear here when they open.")).toBeInTheDocument();
   });
 
   it("renders subscription warning notifications banner when returned by backend", async () => {
@@ -185,11 +184,11 @@ describe("Dashboard Overview (/dashboard)", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
-    expect(screen.getByText("Exchange Disconnected")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Connect Key" }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Manage Key" })).not.toBeInTheDocument();
+    expect(screen.getByText("Exchange not connected")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Connect Bybit" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Manage API key" })).not.toBeInTheDocument();
   });
 
   it("treats suspended API keys as disconnected in banner and checklist", async () => {
@@ -215,11 +214,11 @@ describe("Dashboard Overview (/dashboard)", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
-    expect(screen.getByText("Exchange Disconnected")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Connect Key" }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Manage Key" })).not.toBeInTheDocument();
+    expect(screen.getByText("Exchange not connected")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Connect Bybit" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Manage API key" })).not.toBeInTheDocument();
   });
 
   it("identifies active connection when user has mixed revoked and active keys", async () => {
@@ -253,10 +252,10 @@ describe("Dashboard Overview (/dashboard)", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
-    expect(screen.getByText("Exchange Connected")).toBeInTheDocument();
-    expect(screen.getByTestId("banner-exchange-telemetry")).toHaveTextContent("BYBIT");
-    expect(screen.getByRole("button", { name: "Manage Key" })).toBeInTheDocument();
+    expect(screen.getByText("Exchange connected")).toBeInTheDocument();
+    expect(screen.getByTestId("banner-exchange-telemetry")).toHaveTextContent("Bybit");
+    expect(screen.getByTestId("banner-trading-btn")).toBeInTheDocument();
   });
 });

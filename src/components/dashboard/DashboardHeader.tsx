@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -25,9 +25,6 @@ import { useAuthStore } from "@/lib/auth-store";
 import { apiClient } from "@/lib/api-client";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/feature-flags";
 import TadexLogo from "@/components/ui/TadexLogo";
-import SyncFreshnessBeacon, {
-  type FreshnessState,
-} from "@/components/dashboard/SyncFreshnessBeacon";
 import DashboardMobileNav from "@/components/dashboard/DashboardMobileNav";
 
 export interface DashboardHeaderProps {
@@ -37,10 +34,7 @@ export interface DashboardHeaderProps {
   userEmailVerified?: boolean;
   telegramLinked?: boolean;
   telegramUsername?: string | null;
-  freshnessState?: FreshnessState;
-  freshnessLabel?: string;
-  lastUpdatedAt?: Date | string | number | null;
-  onSync?: () => void;
+
 }
 
 interface NavItem {
@@ -61,7 +55,7 @@ const TRADING_NAV_ITEMS: NavItem[] = [
     icon: Sliders,
     featureFlag: "riskControl",
   },
-  { label: "All Plans", href: "/dashboard/billing", icon: CreditCard },
+  { label: "Billing", href: "/dashboard/billing", icon: CreditCard },
 ];
 
 const PROVIDER_NAV_ITEMS: NavItem[] = [
@@ -97,16 +91,27 @@ export default function DashboardHeader({
   userEmailVerified,
   telegramLinked,
   telegramUsername,
-  freshnessState = "fresh",
-  freshnessLabel,
-  lastUpdatedAt,
-  onSync,
 }: DashboardHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { clear } = useAuthStore();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const trigger = document.activeElement?.getAttribute("aria-controls") === "dashboard-mobile-menu"
+        ? document.activeElement as HTMLElement
+        : menuButton.current;
+      setIsMobileMenuOpen(false);
+      trigger?.focus();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [isMobileMenuOpen]);
 
   const isAdmin = userRole === "admin";
 
@@ -199,9 +204,6 @@ export default function DashboardHeader({
               Tadex App
             </span>
           </Link>
-          <span className="rounded-md border border-brand-accent/25 bg-brand/40 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-brand-accent">
-            B4
-          </span>
         </div>
 
         {/* Grouped Navigation Sections */}
@@ -230,10 +232,10 @@ export default function DashboardHeader({
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-text-primary">
-                Non-Custodial Mode
+                Your funds stay on Bybit
               </p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-text-muted">
-                Trade-only API execution. Withdrawals disabled by architecture.
+                Tadex can place trades, but it can’t withdraw funds.
               </p>
             </div>
           </div>
@@ -245,7 +247,7 @@ export default function DashboardHeader({
         data-testid="top-utility-bar"
         className="sticky top-0 z-30 lg:pl-64 border-b border-surface-elevated bg-surface-primary/90 backdrop-blur-md"
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           {/* Left: Mobile Brand + Desktop Workspace Context */}
           <div className="flex items-center gap-4">
             <Link
@@ -260,7 +262,7 @@ export default function DashboardHeader({
 
             <div className="hidden lg:flex items-center gap-2.5">
               <span className="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
-                TRADING CONTROL CENTER
+                Tadex
               </span>
               {isAdmin && (
                 <span
@@ -273,19 +275,12 @@ export default function DashboardHeader({
             </div>
           </div>
 
-          {/* Right: Sync Freshness Beacon, User Identity Badges & Logout */}
-          <div className="hidden md:flex items-center gap-3">
-            <SyncFreshnessBeacon
-              state={freshnessState}
-              label={freshnessLabel}
-              lastUpdatedAt={lastUpdatedAt}
-              onSync={onSync}
-            />
-
+          {/* Account details and sign out */}
+          <div className="hidden xl:flex min-w-0 items-center gap-3">
             {userEmail && (
-              <div className="flex items-center gap-2 text-xs font-medium">
+              <div className="flex min-w-0 items-center gap-2 text-xs font-medium">
                 <span
-                  className="rounded-full border border-surface-elevated bg-surface-secondary px-2.5 py-1 text-text-primary"
+                  className="max-w-36 truncate rounded-full border border-surface-elevated bg-surface-secondary px-2.5 py-1 text-text-primary"
                   title={userEmail}
                 >
                   {userEmail}
@@ -331,17 +326,14 @@ export default function DashboardHeader({
           </div>
 
           {/* Mobile Utility + Hamburger Toggle Button */}
-          <div className="flex items-center gap-2 md:hidden">
-            <SyncFreshnessBeacon
-              state={freshnessState}
-              label={freshnessLabel}
-              lastUpdatedAt={lastUpdatedAt}
-              onSync={onSync}
-            />
+          <div className="flex min-w-0 items-center gap-2 xl:hidden">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              ref={menuButton}
+              aria-controls="dashboard-mobile-menu"
+              aria-expanded={isMobileMenuOpen}
               aria-label="Toggle navigation menu"
-              className="rounded-xl border border-surface-elevated bg-surface-secondary p-2 text-text-primary hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-brand-accent transition-colors"
+              className="shrink-0 rounded-xl border border-surface-elevated bg-surface-secondary p-2 text-text-primary hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-brand-accent transition-colors"
             >
               {isMobileMenuOpen ? (
                 <X className="h-5 w-5" />
@@ -354,7 +346,7 @@ export default function DashboardHeader({
 
         {/* Mobile Collapsible Navigation Drawer */}
         {isMobileMenuOpen && (
-          <div className="border-b border-surface-elevated bg-surface-primary px-4 py-4 space-y-3 md:hidden">
+          <div id="dashboard-mobile-menu" className="border-b border-surface-elevated bg-surface-primary px-4 py-4 space-y-3 xl:hidden">
             {userEmail && (
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-surface-elevated text-xs font-medium">
                 <span

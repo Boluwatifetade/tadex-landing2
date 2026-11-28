@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import CheckoutQuoteModal from "@/components/dashboard/CheckoutQuoteModal";
 import * as apiClientModule from "@/lib/api-client";
 import { PlanOut } from "@/components/dashboard/PricingGrid";
@@ -46,34 +46,50 @@ describe("CheckoutQuoteModal", () => {
     provider_name: "Signal Master",
   };
 
+  it("discards a quote that resolves after the selected plan changes", async () => {
+    let finishOld!: (quote: typeof mockQuoteResponse) => void;
+    const pending = new Promise<typeof mockQuoteResponse>((resolve) => { finishOld = resolve; });
+    vi.spyOn(apiClientModule, "apiClient")
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce({ ...mockQuoteResponse, total_amount: 45 });
+    const close = vi.fn();
+    const { rerender } = render(<CheckoutQuoteModal plan={mockPlan} isOpen onClose={close} />);
+    expect(screen.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
+    rerender(<CheckoutQuoteModal plan={{ ...mockPlan, id: "another-plan" }} isOpen onClose={close} />);
+    expect(await screen.findByText("$45.00")).toBeInTheDocument();
+    await act(async () => finishOld(mockQuoteResponse));
+    expect(screen.getByText("$45.00")).toBeInTheDocument();
+    expect(screen.queryByText("$30.00")).not.toBeInTheDocument();
+  });
+
   it("calculates checkout quote and asserts platform fee line item is present, visibly separate, and clearly labeled", async () => {
     const apiClientSpy = vi.spyOn(apiClientModule, "apiClient").mockResolvedValueOnce(mockQuoteResponse);
 
     render(<CheckoutQuoteModal plan={mockPlan} isOpen={true} onClose={vi.fn()} />);
 
     // 1. Verify modal title and request payload
-    expect(await screen.findByText("Transparent Checkout Quote")).toBeInTheDocument();
+    expect(await screen.findByText("Review your payment")).toBeInTheDocument();
     expect(apiClientSpy).toHaveBeenCalledWith("/billing/checkout-quote", expect.objectContaining({ method: "POST" }));
 
-    // 2. Assert Provider Base Price line item
-    expect(screen.getByText("Provider Base Price")).toBeInTheDocument();
+    // 2. Assert Signal provider fee line item
+    expect(screen.getByText("Signal provider fee")).toBeInTheDocument();
     expect(screen.getByText("$25.00")).toBeInTheDocument();
 
-    // 3. Assert Platform Service & Automation Fee line item is present, visibly separate, and clearly labeled
-    const feeLabel = screen.getByText("Platform Service & Automation Fee");
+    // 3. Assert Tadex fee line item is present, visibly separate, and clearly labeled
+    const feeLabel = screen.getByText("Tadex fee");
     expect(feeLabel).toBeInTheDocument();
     expect(screen.getByText("$5.00")).toBeInTheDocument();
 
-    // 4. Assert Total Checkout Quote line
-    expect(screen.getByText("Total Checkout Quote")).toBeInTheDocument();
+    // 4. Assert Total to pay line
+    expect(screen.getByText("Total to pay")).toBeInTheDocument();
     expect(screen.getByText("$30.00")).toBeInTheDocument();
 
     // 5. Assert active action button
-    const submitBtn = screen.getByRole("button", { name: "Proceed to Payment" });
+    const submitBtn = screen.getByRole("button", { name: "Continue to payment" });
     expect(submitBtn).toBeEnabled();
 
     // 6. Assert container applies scrollable max-h-[90vh] overflow-y-auto for mobile viewports
-    const modalTitle = screen.getByText("Transparent Checkout Quote");
+    const modalTitle = screen.getByText("Review your payment");
     const containerCard = modalTitle.closest("div.relative");
     expect(containerCard).toHaveClass("max-h-[90vh]");
     expect(containerCard).toHaveClass("overflow-y-auto");
@@ -95,11 +111,11 @@ describe("CheckoutQuoteModal", () => {
     ).toBeInTheDocument();
 
     // Assert breakdown is NOT rendered
-    expect(screen.queryByText("Provider Base Price")).not.toBeInTheDocument();
-    expect(screen.queryByText("Total Checkout Quote")).not.toBeInTheDocument();
+    expect(screen.queryByText("Signal provider fee")).not.toBeInTheDocument();
+    expect(screen.queryByText("Total to pay")).not.toBeInTheDocument();
 
     // Assert action button is disabled
-    const submitBtn = screen.getByRole("button", { name: "Proceed to Payment" });
+    const submitBtn = screen.getByRole("button", { name: "Continue to payment" });
     expect(submitBtn).toBeDisabled();
 
     // Test retry
@@ -107,7 +123,7 @@ describe("CheckoutQuoteModal", () => {
     const retryBtn = screen.getByRole("button", { name: "Retry" });
     fireEvent.click(retryBtn);
 
-    expect(await screen.findByText("Total Checkout Quote")).toBeInTheDocument();
+    expect(await screen.findByText("Total to pay")).toBeInTheDocument();
     expect(submitBtn).toBeEnabled();
   });
 
@@ -122,18 +138,18 @@ describe("CheckoutQuoteModal", () => {
 
     render(<CheckoutQuoteModal plan={mockPlan} isOpen={true} onClose={vi.fn()} />);
 
-    expect(await screen.findByText("Total Checkout Quote")).toBeInTheDocument();
+    expect(await screen.findByText("Total to pay")).toBeInTheDocument();
 
-    const submitBtn = screen.getByRole("button", { name: "Proceed to Payment" });
+    const submitBtn = screen.getByRole("button", { name: "Continue to payment" });
     fireEvent.click(submitBtn);
 
-    expect(await screen.findByText("Email Verification Required")).toBeInTheDocument();
+    expect(await screen.findByText("Verify your email to continue")).toBeInTheDocument();
     expect(
       screen.getByText("Please verify your email before initiating checkout. Check your inbox or request a new link.")
     ).toBeInTheDocument();
   });
 
-  it("triggers checkout initiation API call and displays loading state when 'Proceed to Payment' is clicked", async () => {
+  it("triggers checkout initiation API call and displays loading state when 'Continue to payment' is clicked", async () => {
     const apiClientSpy = vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path) => {
       if (path === "/billing/checkout-quote") return mockQuoteResponse;
       if (path === "/billing/checkout") {
@@ -149,9 +165,9 @@ describe("CheckoutQuoteModal", () => {
 
     render(<CheckoutQuoteModal plan={mockPlan} isOpen={true} onClose={vi.fn()} />);
 
-    expect(await screen.findByText("Total Checkout Quote")).toBeInTheDocument();
+    expect(await screen.findByText("Total to pay")).toBeInTheDocument();
 
-    const submitBtn = screen.getByRole("button", { name: "Proceed to Payment" });
+    const submitBtn = screen.getByRole("button", { name: "Continue to payment" });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {

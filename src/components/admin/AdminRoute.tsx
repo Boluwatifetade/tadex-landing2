@@ -30,6 +30,7 @@ export default function AdminRoute({ children }: { children: React.ReactNode }) 
         if (!isMounted) return;
 
         if (user && user.role === "admin") {
+          useAuthStore.getState().setUser(user);
           setIsAdmin(true);
           setErrorMsg(null);
         } else {

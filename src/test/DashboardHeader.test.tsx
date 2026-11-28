@@ -39,7 +39,7 @@ describe("DashboardHeader (Option A Shell)", () => {
     expect(screen.getAllByText("Trading").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Browse Providers").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Provider Portal").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("All Plans").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Billing").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Settings").length).toBeGreaterThan(0);
   });
 
@@ -104,7 +104,7 @@ describe("DashboardHeader (Option A Shell)", () => {
     expect(screen.getAllByRole("link", { name: /trading/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /browse providers/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /provider portal/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: /all plans/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /billing/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /log out/i }).length).toBeGreaterThan(0);
   });
 });

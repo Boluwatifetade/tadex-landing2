@@ -9,30 +9,41 @@ interface ApiEnvelope<T> {
   error?: { message: string; code?: string };
 }
 
-let refreshPromise: Promise<string | null> | null = null;
-
-async function refreshAccessToken(): Promise<string | null> {
-  if (!refreshPromise) {
-    refreshPromise = fetch(`${API_BASE_URL}/auth/refresh`, {
-      method: "POST",
-      credentials: "include", // sends the httpOnly refresh cookie
-    })
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const json = await res.json();
-        const token = (json.access_token || (json.data && json.data.access_token)) as string;
-        if (token) {
-          useAuthStore.getState().setAccessToken(token);
-          return token;
-        }
-        return null;
-      })
-      .catch(() => null)
-      .finally(() => {
-        refreshPromise = null;
-      });
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: string) {
+    super(message);
+    this.name = "ApiError";
   }
-  return refreshPromise;
+}
+
+let refreshRequest: { version: number; promise: Promise<string | null> } | undefined;
+
+export function refreshAccessToken(): Promise<string | null> {
+  const { sessionVersion } = useAuthStore.getState();
+  if (refreshRequest?.version === sessionVersion) return refreshRequest.promise;
+
+  const promise: Promise<string | null> = fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+  })
+    .then(async (response) => {
+      if (!response.ok) return null;
+      const json = await response.json();
+      const token = json?.access_token ?? json?.data?.access_token;
+      if (typeof token !== "string" || !token || useAuthStore.getState().sessionVersion !== sessionVersion) {
+        return null;
+      }
+      useAuthStore.setState({ accessToken: token, isAuthenticated: true });
+      return token;
+    })
+    .catch(() => null)
+    .finally(() => {
+      if (refreshRequest?.promise === promise) refreshRequest = undefined;
+    });
+
+  refreshRequest = { version: sessionVersion, promise };
+  return promise;
 }
 
 export async function apiClient<T>(
@@ -40,7 +51,7 @@ export async function apiClient<T>(
   options: RequestInit = {},
   { skipAuth = false }: { skipAuth?: boolean } = {}
 ): Promise<T> {
-  const token = useAuthStore.getState().accessToken;
+  const { accessToken: token, sessionVersion } = useAuthStore.getState();
 
   const doFetch = (accessToken: string | null) =>
     fetch(`${API_BASE_URL}${path}`, {
@@ -59,7 +70,12 @@ export async function apiClient<T>(
 
   // Access token expired mid-session -> silent refresh, then retry once.
   if (res.status === 401 && !skipAuth) {
-    const newToken = await refreshAccessToken();
+    const current = useAuthStore.getState();
+    if (current.sessionVersion !== sessionVersion || options.signal?.aborted) throw new Error("Request superseded");
+    const newToken = current.accessToken && current.accessToken !== token
+      ? current.accessToken
+      : await refreshAccessToken();
+    if (useAuthStore.getState().sessionVersion !== sessionVersion || options.signal?.aborted) throw new Error("Request superseded");
     if (!newToken) {
       useAuthStore.getState().clear();
       throw new Error("Session expired");
@@ -67,14 +83,18 @@ export async function apiClient<T>(
     res = await doFetch(newToken);
   }
 
+  if (!skipAuth && useAuthStore.getState().sessionVersion !== sessionVersion) throw new Error("Request superseded");
+
   if (res.status === 204) {
     return null as T;
   }
 
   if (!res.ok) {
+    let code: string | undefined;
     let message = `Request failed with status ${res.status}`;
     try {
       const errJson = await res.json();
+      code = errJson?.error?.code ?? errJson?.detail?.code ?? errJson?.code;
       if (typeof errJson.detail === "string") {
         message = errJson.detail;
       } else if (Array.isArray(errJson.detail) && errJson.detail.length > 0) {
@@ -90,10 +110,11 @@ export async function apiClient<T>(
     } catch {
       /* non-JSON error body, keep default message */
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status, code);
   }
 
   const json = await res.json();
+  if (json?.success === false) throw new ApiError(json.error?.message || "Request failed", res.status, json.error?.code);
   if (json && typeof json === "object" && "data" in json && json.data !== undefined) {
     return json.data as T;
   }

@@ -168,180 +168,20 @@ describe("Phase 2 — Authentication Split-Screen Harmonization & Route Protecti
     });
   });
 
-  it("truthfully renders 'Not Connected' in top utility bar when account has zero connected exchange keys", async () => {
+  it("loads the profile without requesting exchange data in the shared header", async () => {
     mockPathname = "/dashboard";
-    vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path: string) => {
-      if (path === "/me") {
-        return {
-          id: "u1",
-          email: "trader@tadex.app",
-          status: "active",
-          role: "user",
-          email_verified: true,
-          telegram_linked: true,
-          telegram_username: "lagostrader",
-        };
-      }
-      if (path === "/keys") {
-        return []; // No connected keys
-      }
-      return null;
+    const request = vi.spyOn(apiClientModule, "apiClient").mockResolvedValue({
+      id: "u1",
+      email: "trader@tadex.app",
+      status: "active",
+      role: "user",
+      email_verified: true,
     });
 
-    render(
-      <DashboardLayout>
-        <div data-testid="child-content">Dashboard Content</div>
-      </DashboardLayout>
-    );
+    render(<DashboardLayout><p>Dashboard content</p></DashboardLayout>);
 
-    await waitFor(() => {
-      const beaconBadges = screen.getAllByTestId("sync-freshness-status");
-      expect(beaconBadges.length).toBeGreaterThan(0);
-      // Confirms exchange status is truthfully "Not Connected", never "Live Mainnet"
-      expect(beaconBadges[0]).toHaveTextContent("Not Connected");
-      expect(beaconBadges[0]).toHaveAttribute("data-status", "disconnected");
-      expect(screen.queryByText("Live Mainnet")).not.toBeInTheDocument();
-    });
-  });
-
-  it("honestly renders 'BYBIT Configured (Unverified)' when key is active but lacks verified exchange sync", async () => {
-    mockPathname = "/dashboard";
-    vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path: string) => {
-      if (path === "/me") {
-        return {
-          id: "u1",
-          email: "trader@tadex.app",
-          status: "active",
-          role: "user",
-          email_verified: true,
-        };
-      }
-      if (path === "/keys") {
-        return [
-          {
-            id: "key_1",
-            exchange: "bybit",
-            api_key_masked: "AbCd...1234",
-            is_testnet: false,
-            status: "active",
-            last_used_at: null, // Unverified connectivity
-          },
-        ];
-      }
-      return null;
-    });
-
-    render(
-      <DashboardLayout>
-        <div data-testid="child-content">Dashboard Content</div>
-      </DashboardLayout>
-    );
-
-    await waitFor(() => {
-      const beaconBadges = screen.getAllByTestId("sync-freshness-status");
-      expect(beaconBadges.length).toBeGreaterThan(0);
-      expect(beaconBadges[0]).toHaveTextContent("BYBIT Configured (Unverified)");
-      expect(beaconBadges[0]).toHaveAttribute("data-status", "degraded");
-      expect(beaconBadges[0]).not.toHaveAttribute("data-status", "fresh");
-    });
-  });
-
-  it("honestly renders 'BYBIT Mainnet (Unsynced)' when key has verified communication but account data is not yet synchronized", async () => {
-    mockPathname = "/dashboard";
-    const recentIso = new Date(Date.now() - 10_000).toISOString(); // 10s ago API communication
-    vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path: string) => {
-      if (path === "/me") {
-        return {
-          id: "u1",
-          email: "trader@tadex.app",
-          status: "active",
-          role: "user",
-          email_verified: true,
-        };
-      }
-      if (path === "/keys") {
-        return [
-          {
-            id: "key_1",
-            exchange: "bybit",
-            api_key_masked: "AbCd...1234",
-            is_testnet: false,
-            status: "active",
-            last_used_at: recentIso, // Verified API communication, but NO portfolio data sync
-          },
-        ];
-      }
-      return null;
-    });
-
-    render(
-      <DashboardLayout>
-        <div data-testid="child-content">Dashboard Content</div>
-      </DashboardLayout>
-    );
-
-    await waitFor(() => {
-      const beaconBadges = screen.getAllByTestId("sync-freshness-status");
-      expect(beaconBadges.length).toBeGreaterThan(0);
-      expect(beaconBadges[0]).toHaveTextContent("BYBIT Mainnet (Unsynced)");
-      expect(beaconBadges[0]).toHaveAttribute("data-status", "degraded");
-      expect(beaconBadges[0]).not.toHaveAttribute("data-status", "fresh");
-    });
-  });
-
-  it("renders verified fresh exchange state in DashboardHeader when account data synchronization is fresh", () => {
-    render(
-      <DashboardHeader
-        userEmail="trader@tadex.app"
-        freshnessState="fresh"
-        freshnessLabel="BYBIT Mainnet"
-        lastUpdatedAt={new Date()}
-      />
-    );
-
-    const beaconBadges = screen.getAllByTestId("sync-freshness-status");
-    expect(beaconBadges.length).toBeGreaterThan(0);
-    expect(beaconBadges[0]).toHaveTextContent("BYBIT Mainnet");
-    expect(beaconBadges[0]).toHaveAttribute("data-status", "fresh");
-  });
-
-  it("renders 'BYBIT Auth Failed' when exchange key has failed authentication or revoked status", async () => {
-    mockPathname = "/dashboard";
-    vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path: string) => {
-      if (path === "/me") {
-        return {
-          id: "u1",
-          email: "trader@tadex.app",
-          status: "active",
-          role: "user",
-          email_verified: true,
-        };
-      }
-      if (path === "/keys") {
-        return [
-          {
-            id: "key_1",
-            exchange: "bybit",
-            api_key_masked: "AbCd...1234",
-            is_testnet: false,
-            status: "invalid",
-          },
-        ];
-      }
-      return null;
-    });
-
-    render(
-      <DashboardLayout>
-        <div data-testid="child-content">Dashboard Content</div>
-      </DashboardLayout>
-    );
-
-    await waitFor(() => {
-      const beaconBadges = screen.getAllByTestId("sync-freshness-status");
-      expect(beaconBadges.length).toBeGreaterThan(0);
-      expect(beaconBadges[0]).toHaveTextContent("BYBIT Auth Failed");
-      expect(beaconBadges[0]).toHaveAttribute("data-status", "error");
-    });
+    await waitFor(() => expect(request).toHaveBeenCalledWith("/me"));
+    expect(request).not.toHaveBeenCalledWith("/keys");
+    expect(screen.queryByTestId("sync-freshness-status")).not.toBeInTheDocument();
   });
 });

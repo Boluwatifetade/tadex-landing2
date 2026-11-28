@@ -41,7 +41,7 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
     },
   ];
 
-  it("evaluates operational status as 'Exchange Connected' when active key has recent communication and no query errors", async () => {
+  it("evaluates operational status as 'Exchange connected' when active key has recent communication and no query errors", async () => {
     const recentTime = new Date(Date.now() - 3 * 60 * 1000).toISOString(); // 3 minutes ago
     const activeKeys = [
       {
@@ -78,17 +78,17 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
-    // Mode is Exchange Connected (evidence-aligned)
+    // Mode is Exchange connected (evidence-aligned)
     const banner = screen.getByTestId("operational-status-banner");
     expect(banner).toHaveAttribute("data-mode", "optimal");
-    expect(screen.getByText("Exchange Connected")).toBeInTheDocument();
+    expect(screen.getByText("Exchange connected")).toBeInTheDocument();
     expect(screen.getByTestId("banner-positions-feed")).toHaveAttribute("data-feed-state", "ok");
-    expect(screen.getByText("POSITIONS FEED OK")).toBeInTheDocument();
+    expect(screen.getByText("Positions available")).toBeInTheDocument();
 
     // Telemetry strip
-    expect(screen.getByTestId("banner-exchange-telemetry")).toHaveTextContent("BYBIT Mainnet");
+    expect(screen.getByTestId("banner-exchange-telemetry")).toHaveTextContent("Bybit");
     expect(screen.getByTestId("banner-provider-telemetry")).toHaveTextContent("Alpha Bybit Momentum");
     expect(screen.getByTestId("banner-subscription-telemetry")).toHaveTextContent("pro");
 
@@ -102,10 +102,10 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
     expect(screen.getByText("Unavailable")).toBeInTheDocument();
 
     // Setup checklist shows Setup Complete (not Ready for Execution)
-    expect(screen.getByTestId("readiness-progress-pill")).toHaveTextContent("Setup Complete");
+    expect(screen.queryByTestId("execution-readiness-checklist")).not.toBeInTheDocument();
   });
 
-  it("evaluates operational status as 'Connection Idle' when exchange communication is older than 15 minutes", async () => {
+  it("evaluates operational status as 'Connection needs a check' when exchange communication is older than 15 minutes", async () => {
     const staleTime = new Date(Date.now() - 25 * 60 * 1000).toISOString(); // 25 minutes ago
     const staleKeys = [
       {
@@ -130,12 +130,12 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
     const banner = screen.getByTestId("operational-status-banner");
     expect(banner).toHaveAttribute("data-mode", "degraded");
-    expect(screen.getByText("Connection Idle")).toBeInTheDocument();
-    expect(screen.getByText(/No authenticated exchange communication recorded in the last 15 minutes/i)).toBeInTheDocument();
+    expect(screen.getByText("Connection needs a check")).toBeInTheDocument();
+    expect(screen.getByText(/Tadex hasn’t heard from your exchange recently/i)).toBeInTheDocument();
     // Positions feed succeeded (empty) — reported independently of stale communication
     expect(screen.getByTestId("banner-positions-feed")).toHaveAttribute("data-feed-state", "ok");
   });
@@ -165,16 +165,16 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
-    // Exchange communication is recent, so connection health stays "Exchange Connected";
+    // Exchange communication is recent, so connection health stays "Exchange connected";
     // the positions-feed failure is surfaced independently.
     const banner = screen.getByTestId("operational-status-banner");
     expect(banner).toHaveAttribute("data-mode", "optimal");
-    expect(screen.getByText("Exchange Connected")).toBeInTheDocument();
-    expect(screen.queryByText("Connection Idle")).not.toBeInTheDocument();
+    expect(screen.getByText("Exchange connected")).toBeInTheDocument();
+    expect(screen.queryByText("Connection needs a check")).not.toBeInTheDocument();
     expect(screen.getByTestId("banner-positions-feed")).toHaveAttribute("data-feed-state", "error");
-    expect(screen.getByText("POSITIONS FEED UNAVAILABLE")).toBeInTheDocument();
+    expect(screen.getByText("Couldn’t load positions")).toBeInTheDocument();
 
     // Active Positions KPI must not show zero
     expect(screen.queryByTestId("kpi-active-positions")).not.toBeInTheDocument();
@@ -188,7 +188,7 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
     expect(screen.getByText("Positions feed unavailable")).toBeInTheDocument();
   });
 
-  it("evaluates operational status as 'Exchange Disconnected' when no active API keys exist", async () => {
+  it("evaluates operational status as 'Exchange not connected' when no active API keys exist", async () => {
     vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path) => {
       if (path === "/me") return baseUser;
       if (path === "/keys") return [];
@@ -201,18 +201,18 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
     const banner = screen.getByTestId("operational-status-banner");
     expect(banner).toHaveAttribute("data-mode", "disconnected");
-    expect(screen.getByText("Exchange Disconnected")).toBeInTheDocument();
+    expect(screen.getByText("Exchange not connected")).toBeInTheDocument();
     expect(screen.getByTestId("banner-connect-key-btn")).toBeInTheDocument();
 
     // Checklist reflects missing exchange key
-    expect(screen.getByTestId("readiness-progress-pill")).toHaveTextContent("3 of 4 Completed");
+    expect(screen.getByTestId("readiness-progress-pill")).toHaveTextContent("3 of 4 complete");
   });
 
-  it("evaluates operational status as 'Platform Maintenance' only when backend explicitly identifies a maintenance state", async () => {
+  it("evaluates operational status as 'Scheduled maintenance' only when backend explicitly identifies a maintenance state", async () => {
     vi.spyOn(apiClientModule, "apiClient").mockImplementation(async () => {
       const err = new Error("Web API is temporarily unavailable for scheduled maintenance. Please try again shortly.");
       (err as unknown as { status: number }).status = 503;
@@ -222,12 +222,12 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
     const banner = screen.getByTestId("operational-status-banner");
     expect(banner).toHaveAttribute("data-mode", "maintenance");
-    expect(screen.getByText("Platform Maintenance")).toBeInTheDocument();
-    expect(screen.getByText("Maintenance Mode Active")).toBeInTheDocument();
+    expect(screen.getByText("Scheduled maintenance")).toBeInTheDocument();
+    expect(screen.getByText("Automated trading paused")).toBeInTheDocument();
   });
 
   it("does not interpret a generic HTTP 503 without maintenance detail as maintenance mode", async () => {
@@ -257,7 +257,7 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
     const banner = screen.getByTestId("operational-status-banner");
     // MUST NOT be maintenance mode; communication is recent so connection health is unaffected,
@@ -292,13 +292,13 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
     // Verify exchange balance KPI card
     const balanceKpi = screen.getByTestId("kpi-exchange-balance");
     expect(balanceKpi).toHaveTextContent("—");
-    expect(screen.getByTitle("Exchange balance feed is unavailable in the current API version.")).toBeInTheDocument();
-    expect(screen.getByText("Feed not exposed in current API contract")).toBeInTheDocument();
+    expect(screen.getByTitle("Exchange balance is currently unavailable.")).toBeInTheDocument();
+    expect(screen.getByText("Balance is currently unavailable")).toBeInTheDocument();
   });
 
   it("handles malformed position PnL without silently producing a misleading total", async () => {
@@ -347,7 +347,7 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
     // PnL must be '—' rather than a partial or corrupted number
     expect(screen.getByTestId("kpi-unrealized-pnl")).toHaveTextContent("—");
@@ -366,23 +366,23 @@ describe("Phase 3: Dashboard Overview & Portfolio KPI Workspace", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 
     const checklist = screen.getByTestId("execution-readiness-checklist");
     expect(checklist).toBeInTheDocument();
 
     // Assert the 4 genuine checklist items exist
-    expect(screen.getByText("Account Verified")).toBeInTheDocument();
-    expect(screen.getByText("Exchange API Key")).toBeInTheDocument();
-    expect(screen.getByText("Telegram Alerts")).toBeInTheDocument();
-    expect(screen.getByText("Platform Subscription")).toBeInTheDocument();
+    expect(screen.getByText("Email address")).toBeInTheDocument();
+    expect(screen.getByText("Bybit account")).toBeInTheDocument();
+    expect(screen.getByText("Telegram alerts")).toBeInTheDocument();
+    expect(screen.getByText("Trading plan")).toBeInTheDocument();
 
     // Assert NO fake risk management or stop-loss config checklist item exists
     expect(screen.queryByText(/Risk Management Configured/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Max Drawdown Configured/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Stop-Loss Rule Set/i)).not.toBeInTheDocument();
 
-    // Progress is 0 of 4 Completed
-    expect(screen.getByTestId("readiness-progress-pill")).toHaveTextContent("0 of 4 Completed");
+    // Progress is 0 of 4 complete
+    expect(screen.getByTestId("readiness-progress-pill")).toHaveTextContent("0 of 4 complete");
   });
 });

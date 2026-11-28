@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { formatWinRate } from "@/lib/dashboard-format";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { Loader2, RefreshCw, BadgeCheck, Users, Signal, TrendingUp, Clock, ChevronRight } from "lucide-react";
+import { RefreshCw, BadgeCheck, Users, Signal, TrendingUp, Clock, ChevronRight } from "lucide-react";
 
 export interface ProviderOut {
   id: string;
@@ -84,11 +86,11 @@ export default function ProviderDirectory() {
       </div>
 
       {/* Directory Content States */}
-      {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground space-y-3">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-sm font-medium">Loading verified signal providers...</p>
-        </div>
+      {isLoading && (providers.length > 0) && (
+        <p role="status" className="mb-3 text-xs text-muted-foreground">Refreshing providers…</p>
+      )}
+      {isLoading && !(providers.length > 0) ? (
+        <DashboardSkeleton label="Loading verified signal providers..." />
       ) : errorMsg ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 text-center space-y-3">
           <p className="text-sm text-destructive font-medium">{errorMsg}</p>
@@ -114,7 +116,7 @@ export default function ProviderDirectory() {
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {providers.map((p) => {
-            const winRateFormatted = p.win_rate != null ? `${(p.win_rate * 100).toFixed(1)}%` : "N/A";
+            const winRateFormatted = formatWinRate(p.win_rate);
             
             return (
               <Card key={p.id} className="flex flex-col justify-between hover:border-primary/50 transition-all duration-200 shadow-sm">

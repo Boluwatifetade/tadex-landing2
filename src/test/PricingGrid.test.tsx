@@ -142,6 +142,6 @@ describe("PricingGrid", () => {
     const quoteBtn = screen.getByRole("button", { name: "Get Checkout Quote" });
     fireEvent.click(quoteBtn);
 
-    expect(await screen.findByText("Transparent Checkout Quote")).toBeInTheDocument();
+    expect(await screen.findByText("Review your payment")).toBeInTheDocument();
   });
 });

@@ -1,11 +1,33 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, refreshAccessToken } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/auth-store";
 
 describe("apiClient", () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     vi.restoreAllMocks();
+  });
+
+  it("does not restore a session after it has been cleared", async () => {
+    let finish!: (response: Response) => void;
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; }));
+    globalThis.fetch = fetchMock;
+
+    const first = refreshAccessToken();
+    expect(refreshAccessToken()).toBe(first);
+    useAuthStore.getState().clear();
+    finish(new Response(JSON.stringify({ data: { access_token: "late-test-token" } })));
+
+    await expect(first).resolves.toBeNull();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves structured HTTP errors", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "maintenance", message: "Scheduled maintenance" } }), { status: 503 }),
+    );
+    await expect(apiClient("/me")).rejects.toMatchObject({ status: 503, code: "maintenance" });
   });
 
   it("handles 401 -> silent refresh -> retry flow successfully", async () => {

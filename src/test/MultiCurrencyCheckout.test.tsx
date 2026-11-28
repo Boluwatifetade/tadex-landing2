@@ -79,14 +79,14 @@ describe("Dynamic Multi-Currency Billing Checkout", () => {
     );
 
     // Switch currency to NGN
-    const currencySelect = await screen.findByRole("combobox", { name: /settlement currency/i });
+    const currencySelect = await screen.findByRole("combobox", { name: /payment currency/i });
     fireEvent.change(currencySelect, { target: { value: "NGN" } });
 
     // Wait for quote to load
     expect(await screen.findByText("₦30,000.00")).toBeInTheDocument();
 
     // Click Proceed to Payment
-    const proceedBtn = screen.getByRole("button", { name: /proceed to payment/i });
+    const proceedBtn = screen.getByRole("button", { name: /continue to payment/i });
     fireEvent.click(proceedBtn);
 
     await waitFor(() => {
@@ -153,7 +153,7 @@ describe("Dynamic Multi-Currency Billing Checkout", () => {
 
     expect(await screen.findByText("$20.00")).toBeInTheDocument();
 
-    const proceedBtn = screen.getByRole("button", { name: /proceed to payment/i });
+    const proceedBtn = screen.getByRole("button", { name: /continue to payment/i });
     fireEvent.click(proceedBtn);
 
     await waitFor(() => {
@@ -210,12 +210,12 @@ describe("Dynamic Multi-Currency Billing Checkout", () => {
       />
     );
 
-    const currencySelect = await screen.findByRole("combobox", { name: /settlement currency/i });
+    const currencySelect = await screen.findByRole("combobox", { name: /payment currency/i });
     fireEvent.change(currencySelect, { target: { value: "KES" } });
 
     expect(await screen.findByText("KSh 2,600.00")).toBeInTheDocument();
 
-    const proceedBtn = screen.getByRole("button", { name: /proceed to payment/i });
+    const proceedBtn = screen.getByRole("button", { name: /continue to payment/i });
     fireEvent.click(proceedBtn);
 
     await waitFor(() => {
@@ -271,12 +271,12 @@ describe("Dynamic Multi-Currency Billing Checkout", () => {
       />
     );
 
-    const currencySelect = await screen.findByRole("combobox", { name: /settlement currency/i });
+    const currencySelect = await screen.findByRole("combobox", { name: /payment currency/i });
     fireEvent.change(currencySelect, { target: { value: "GHS" } });
 
     expect(await screen.findByText("GH₵ 300.00")).toBeInTheDocument();
 
-    const proceedBtn = screen.getByRole("button", { name: /proceed to payment/i });
+    const proceedBtn = screen.getByRole("button", { name: /continue to payment/i });
     fireEvent.click(proceedBtn);
 
     await waitFor(() => {

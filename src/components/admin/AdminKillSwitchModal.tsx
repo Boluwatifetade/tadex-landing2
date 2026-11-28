@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalFocus } from "@/lib/use-modal-focus";
+
 import { useState, useEffect } from "react";
 import {
   AlertTriangle,
@@ -81,6 +83,7 @@ export default function AdminKillSwitchModal({
     }
   }, [isOpen, targetEnable]);
 
+  const dialogRef = useModalFocus(isOpen, onClose);
   if (!isOpen) return null;
 
   const isPhraseValid = typedPhrase.trim() === "HALT TRADING";
@@ -134,7 +137,7 @@ export default function AdminKillSwitchModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md animate-in fade-in duration-150">
+    <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Trading execution controls" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md animate-in fade-in duration-150">
       <div
         className={`w-full max-w-xl rounded-xl border p-6 shadow-2xl bg-card text-card-foreground ${
           targetEnable

@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
+import type { UserProfile } from "@/lib/auth-store";
+import { formatWinRate } from "@/lib/dashboard-format";
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { loadDashboardProfile, loadDashboardKeys } from "@/lib/dashboard-session";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -9,26 +13,14 @@ import { NumericValue } from "@/components/ui/NumericValue";
 import OperationalStatusBanner, { OperationalMode } from "@/components/dashboard/OperationalStatusBanner";
 import PortfolioKpiGrid, { KpiDataState } from "@/components/dashboard/PortfolioKpiGrid";
 import ExecutionReadinessChecklist from "@/components/dashboard/ExecutionReadinessChecklist";
-import { DEFAULT_COMMUNICATION_THRESHOLD_MS } from "@/lib/exchange-status";
+import { resolveExchangeStatus } from "@/lib/exchange-status";
 import {
   AlertCircle,
   ArrowRight,
   RefreshCw,
-  Loader2,
   LineChart,
 } from "lucide-react";
 import { subscriptionNoticeText } from "@/lib/subscription-notice";
-
-interface UserMeResponse {
-  id?: string;
-  email?: string;
-  role?: string;
-  status?: string;
-  email_verified?: boolean;
-  telegram_linked?: boolean;
-  telegram_username?: string | null;
-  created_at?: string;
-}
 
 interface KeyResponse {
   id: string;
@@ -36,7 +28,7 @@ interface KeyResponse {
   api_key_masked: string;
   is_testnet: boolean;
   status: string; // "active" | "inactive" | "invalid" | "revoked" | "suspended" | "error"
-  created_at?: string;
+  created_at?: string | null;
   last_used_at?: string | null;
 }
 
@@ -87,7 +79,7 @@ interface ProviderOut {
 }
 
 export default function DashboardOverviewPage() {
-  const [user, setUser] = useState<UserMeResponse | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [keys, setKeys] = useState<KeyResponse[]>([]);
   const [subData, setSubData] = useState<UserSubscriptionResponse | null>(null);
   const [positions, setPositions] = useState<PositionOut[]>([]);
@@ -99,6 +91,10 @@ export default function DashboardOverviewPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isMaintenance, setIsMaintenance] = useState(false);
 
+  const [keysUnavailable, setKeysUnavailable] = useState(false);
+  const [providersLoading, setProvidersLoading] = useState(true);
+  const cycle = useRef(0);
+
   // Explicit query states to prevent silent conversion of errors into zero
   const [positionsState, setPositionsState] = useState<KpiDataState>("loading");
   const [ordersState, setOrdersState] = useState<KpiDataState>("loading");
@@ -109,90 +105,55 @@ export default function DashboardOverviewPage() {
     setErrorMsg(null);
     setIsMaintenance(false);
 
-    try {
-      const [userRes, keysRes, subRes, posRes, ordRes, provRes] =
-        await Promise.allSettled([
-          apiClient<UserMeResponse>("/me"),
-          apiClient<KeyResponse[]>("/keys"),
-          apiClient<UserSubscriptionResponse>("/billing/subscription"),
-          apiClient<PositionOut[]>("/trading/positions"),
-          apiClient<OrderOut[]>("/trading/orders"),
-          apiClient<ProviderOut[]>("/providers"),
-        ]);
-
-      // Process User
-      if (userRes.status === "fulfilled" && userRes.value) {
-        setUser(userRes.value);
+    const generation = ++cycle.current;
+    const current = () => cycle.current === generation;
+    const recordError = (error: unknown) => {
+      if (!current()) return;
+      const reason = error as { status?: number; statusCode?: number; code?: string; message?: string; detail?: string } | undefined;
+      if ((reason?.status ?? reason?.statusCode) === 503 &&
+          /maintenance/i.test(reason?.code || reason?.detail || reason?.message || "")) {
+        setIsMaintenance(true);
       }
-
-      // Process Keys
-      if (keysRes.status === "fulfilled" && Array.isArray(keysRes.value)) {
-        setKeys(keysRes.value);
-      } else {
-        setKeys([]);
-      }
-
-      // Process Subscription
-      if (subRes.status === "fulfilled" && subRes.value) {
-        setSubData(subRes.value);
-      }
-
-      // Process Positions - distinguish empty from error.
-      // A rejected request or a non-array (malformed) payload is an error, never an empty list.
-      if (posRes.status === "fulfilled" && Array.isArray(posRes.value)) {
-        setPositions(posRes.value);
-        setPositionsState(posRes.value.length === 0 ? "empty" : "success");
-      } else {
-        setPositions([]);
-        setPositionsState("error");
-      }
-
-      // Process Orders - distinguish empty from error (same rule as positions).
-      if (ordRes.status === "fulfilled" && Array.isArray(ordRes.value)) {
-        setOrders(ordRes.value);
-        setOrdersState(ordRes.value.length === 0 ? "empty" : "success");
-      } else {
-        setOrders([]);
-        setOrdersState("error");
-      }
-
-      // Process Providers
-      if (provRes.status === "fulfilled" && Array.isArray(provRes.value)) {
-        setProviders(provRes.value);
-      }
-
-      // Check for authoritative maintenance signal.
-      // Must explicitly identify a maintenance state; a generic 503 or network failure is not maintenance.
-      const allSettledResults = [userRes, keysRes, subRes, posRes, ordRes, provRes];
-      const maintenanceDetected = allSettledResults.some((r) => {
-        if (r.status !== "rejected") return false;
-        const reason = r.reason as { status?: number; statusCode?: number; message?: string; detail?: string } | undefined;
-        const detailStr = String(reason?.detail || reason?.message || "").toLowerCase();
-        const statusCode = reason?.status || reason?.statusCode;
-        return (
-          statusCode === 503 &&
-          detailStr.includes("maintenance")
-        );
+    };
+    const load = <T,>(task: Promise<T>, apply: (value: T) => void, onError?: () => void) =>
+      task.then((value) => { if (current()) apply(value); }).catch((error: unknown) => {
+        if (!current()) return;
+        recordError(error);
+        onError?.();
       });
 
-      if (maintenanceDetected) {
-        setIsMaintenance(true);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load dashboard data";
-      setErrorMsg(msg);
-      // Only set maintenance if the error explicitly declares maintenance
-      if (msg.toLowerCase().includes("maintenance") && msg.includes("503")) {
-        setIsMaintenance(true);
-      }
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
+    const account = Promise.all([
+      load(loadDashboardProfile(), (value) => { if (value) setUser(value); }, () => setErrorMsg("Could not refresh your account details.")),
+      load(loadDashboardKeys(), (value) => {
+        if (!Array.isArray(value)) throw new Error("Invalid exchange keys response");
+        setKeys(value);
+        setKeysUnavailable(false);
+      }, () => setKeysUnavailable(true)),
+    ]).then(() => { if (current()) setIsLoading(false); });
+
+    await Promise.all([
+      account,
+      load(apiClient<UserSubscriptionResponse>("/billing/subscription"), (value) => { if (value) setSubData(value); }),
+      load(apiClient<PositionOut[]>("/trading/positions"), (value) => {
+        if (!Array.isArray(value)) throw new Error("Invalid positions response");
+        setPositions(value);
+        setPositionsState(value.length ? "success" : "empty");
+      }, () => setPositionsState("error")),
+      load(apiClient<OrderOut[]>("/trading/orders"), (value) => {
+        if (!Array.isArray(value)) throw new Error("Invalid orders response");
+        setOrders(value);
+        setOrdersState(value.length ? "success" : "empty");
+      }, () => setOrdersState("error")),
+      load(apiClient<ProviderOut[]>("/providers"), (value) => {
+        if (Array.isArray(value)) setProviders(value);
+      }).finally(() => { if (current()) setProvidersLoading(false); }),
+    ]);
+    if (current()) setIsRefreshing(false);
   }, []);
 
   useEffect(() => {
     fetchDashboardData();
+    return () => { cycle.current += 1; };
   }, [fetchDashboardData]);
 
   // Derive active exchange key
@@ -211,25 +172,11 @@ export default function DashboardOverviewPage() {
       return "maintenance";
     }
 
-    if (!isExchangeConnected || !activeKey) {
-      return "disconnected";
-    }
-
-    // Check communication recency: last_used_at must exist and be <= 15m old
-    const lastUsedTime = activeKey.last_used_at
-      ? new Date(activeKey.last_used_at).getTime()
-      : null;
-    const isCommunicationRecent =
-      lastUsedTime !== null &&
-      !isNaN(lastUsedTime) &&
-      Date.now() - lastUsedTime <= DEFAULT_COMMUNICATION_THRESHOLD_MS;
-
-    if (!isCommunicationRecent) {
-      return "degraded";
-    }
-
-    return "optimal";
-  }, [isMaintenance, isExchangeConnected, activeKey]);
+    if (keysUnavailable) return "unknown";
+    if (!activeKey) return "disconnected";
+    const exchange = resolveExchangeStatus({ keys: [activeKey] });
+    return exchange.connectionHealth === "connected" ? "optimal" : "degraded";
+  }, [activeKey, isMaintenance, keysUnavailable]);
 
   // Positions count - strictly null when errored or not connected
   const positionsCount = useMemo(() => {
@@ -294,14 +241,9 @@ export default function DashboardOverviewPage() {
 
   if (isLoading) {
     return (
-      <div
-        data-testid="dashboard-loading-state"
-        className="flex flex-col items-center justify-center py-28 space-y-4 text-text-muted"
-      >
-        <Loader2 className="h-8 w-8 animate-spin text-brand-primary" />
-        <p className="body-sm font-medium text-text-secondary">
-          Synchronizing operational status & trading telemetry...
-        </p>
+      <div className="space-y-6" data-testid="dashboard-loading-state">
+        <div aria-hidden="true" className="h-7 w-56 rounded bg-muted" />
+        <DashboardSkeleton label="Loading dashboard" overview />
       </div>
     );
   }
@@ -312,10 +254,10 @@ export default function DashboardOverviewPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="h2 text-text-primary tracking-tight">
-            Overview & Readiness
+            Overview
           </h1>
           <p className="body-sm text-text-muted mt-1">
-            Non-custodial trading automation and account connectivity status.
+            See your positions and what needs your attention.
           </p>
         </div>
         <Button
@@ -329,7 +271,7 @@ export default function DashboardOverviewPage() {
           <RefreshCw
             className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
           />
-          <span>Refresh Status</span>
+          <span>Refresh overview</span>
         </Button>
       </div>
 
@@ -368,7 +310,21 @@ export default function DashboardOverviewPage() {
         </div>
       )}
 
-      {/* 1. Operational Status Banner */}
+      {(!user?.email_verified || !isExchangeConnected || !user?.telegram_linked || !subData?.has_active_subscription) && (
+        <ExecutionReadinessChecklist
+          emailVerified={!!user?.email_verified}
+          userEmail={user?.email}
+          exchangeConnected={isExchangeConnected}
+          activeKeyMasked={activeKey?.api_key_masked}
+          activeExchange={activeKey?.exchange}
+          telegramLinked={!!user?.telegram_linked}
+          telegramUsername={user?.telegram_username}
+          subscriptionActive={!!subData?.has_active_subscription}
+          subscriptionTier={subData?.subscription?.tier}
+        />
+      )}
+
+      {/* Exchange status */}
       <OperationalStatusBanner
         mode={operationalMode}
         exchangeName={activeKey?.exchange}
@@ -390,38 +346,25 @@ export default function DashboardOverviewPage() {
         isExchangeConnected={isExchangeConnected}
       />
 
-      {/* 3. Account Setup Checklist (4 Authoritative Prerequisites) */}
-      <ExecutionReadinessChecklist
-        emailVerified={!!user?.email_verified}
-        userEmail={user?.email}
-        exchangeConnected={isExchangeConnected}
-        activeKeyMasked={activeKey?.api_key_masked}
-        activeExchange={activeKey?.exchange}
-        telegramLinked={!!user?.telegram_linked}
-        telegramUsername={user?.telegram_username}
-        subscriptionActive={!!subData?.has_active_subscription}
-        subscriptionTier={subData?.subscription?.tier}
-      />
-
       {/* 4. Active Positions Table */}
       <Card className="bg-surface-primary border-surface-elevated shadow-xs overflow-hidden">
         <CardHeader className="pb-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="text-base font-semibold text-text-primary flex items-center gap-2">
                 <LineChart className="h-4 w-4 text-brand-accent" />
-                <span>Active Exchange Positions</span>
+                <span>Open positions</span>
               </CardTitle>
               <CardDescription className="text-text-muted mt-0.5">
-                Live positions synchronized with your connected Bybit account.
+                Positions on your connected exchange.
               </CardDescription>
             </div>
-            <Link href="/dashboard/trading">
-              <Button variant="outline" size="sm" className="text-xs gap-1.5">
-                <span>View All in Trading</span>
+            <Button asChild variant="outline" size="sm" className="text-xs gap-1.5">
+              <Link href="/dashboard/trading">
+                <span>View trading</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </CardHeader>
         <CardContent className="pt-0">
@@ -443,11 +386,10 @@ export default function DashboardOverviewPage() {
               className="rounded-xl border border-dashed border-surface-elevated p-8 text-center text-text-muted space-y-1 bg-surface-canvas/50"
             >
               <p className="font-semibold text-text-primary text-sm">
-                No active positions
+                No open positions
               </p>
               <p className="text-xs text-text-muted">
-                Positions opened by signal automations will appear here and in
-                Live Trading.
+                Positions will appear here when they open.
               </p>
             </div>
           ) : (
@@ -462,7 +404,7 @@ export default function DashboardOverviewPage() {
                     <th className="pb-3">Side</th>
                     <th className="pb-3">Size</th>
                     <th className="pb-3">Entry Price</th>
-                    <th className="pb-3">Unrealized PnL</th>
+                    <th className="pb-3">Open profit and loss</th>
                     <th className="pb-3 pr-2">Leverage</th>
                   </tr>
                 </thead>
@@ -523,6 +465,7 @@ export default function DashboardOverviewPage() {
       </Card>
 
       {/* 5. Signal Providers Spotlight */}
+      {providersLoading && <DashboardSkeleton label="Loading signal providers" />}
       {providers.length > 0 && (
         <Card className="bg-surface-primary border-surface-elevated shadow-xs overflow-hidden">
           <CardHeader className="pb-4">
@@ -536,12 +479,12 @@ export default function DashboardOverviewPage() {
                   Tadex.
                 </CardDescription>
               </div>
-              <Link href="/dashboard/providers">
-                <Button variant="outline" size="sm" className="text-xs gap-1.5">
+              <Button asChild variant="outline" size="sm" className="text-xs gap-1.5">
+                <Link href="/dashboard/providers">
                   <span>Browse All Providers</span>
                   <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </CardHeader>
           <CardContent className="pt-0">
@@ -565,9 +508,7 @@ export default function DashboardOverviewPage() {
                     <div>
                       <p className="caption-4 text-text-tertiary">Win Rate</p>
                       <p className="font-bold text-text-primary font-mono tabular-nums">
-                        {prov.win_rate !== undefined && prov.win_rate !== null
-                          ? `${(prov.win_rate * 100).toFixed(1)}%`
-                          : "N/A"}
+                        {formatWinRate(prov.win_rate)}
                       </p>
                     </div>
                     <div>
@@ -578,15 +519,15 @@ export default function DashboardOverviewPage() {
                     </div>
                   </div>
                   <div className="pt-2 border-t border-surface-elevated">
-                    <Link href={`/dashboard/providers/${prov.id}`}>
-                      <Button
+                    <Button asChild
                         variant="outline"
                         size="sm"
                         className="w-full text-xs"
                       >
+                      <Link href={`/dashboard/providers/${prov.id}`}>
                         View Strategy
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               ))}

@@ -50,12 +50,12 @@ describe("OrdersTable", () => {
     const filledFilterBtn = screen.getByRole("button", { name: "Filled" });
     fireEvent.click(filledFilterBtn);
 
-    expect(apiClientSpy).toHaveBeenCalledWith("/trading/orders?status=filled");
+    expect(apiClientSpy).toHaveBeenCalledWith("/trading/orders?status=filled", expect.objectContaining({ signal: expect.any(AbortSignal) }));
 
     // Test mobile dropdown select filter
     const selectEl = screen.getByRole("combobox", { name: /filter orders by status/i });
     fireEvent.change(selectEl, { target: { value: "pending" } });
-    expect(apiClientSpy).toHaveBeenCalledWith("/trading/orders?status=pending");
+    expect(apiClientSpy).toHaveBeenCalledWith("/trading/orders?status=pending", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it("renders error state when fetch fails and allows retry", async () => {
@@ -64,11 +64,11 @@ describe("OrdersTable", () => {
 
     render(<OrdersTable />);
 
-    expect(await screen.findByText("Network error loading orders")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t load orders.")).toBeInTheDocument();
 
     // Retry
     apiClientSpy.mockResolvedValueOnce([]);
-    const retryBtn = screen.getByRole("button", { name: "Retry" });
+    const retryBtn = screen.getByRole("button", { name: "Try again" });
     fireEvent.click(retryBtn);
 
     expect(await screen.findByText("No orders yet.")).toBeInTheDocument();

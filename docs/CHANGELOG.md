@@ -4,6 +4,26 @@ All notable changes to the Tadex Web Frontend (`tadex-landing2`) will be documen
 
 ---
 
+## [Dashboard wording and layout] - 2026-11-28
+
+- Moved exchange information out of the global header and into Trading and Overview. Test mode stays visible alongside the exchange name.
+- Added plain-language trading, setup, plan, and payment states. Payment text describes the result the API has confirmed.
+- Billing shows the current plan period where available. Payment history and future charge amounts and dates still need a confirmed customer API contract.
+- Release review: staging verification is pending for session restoration, role and transaction ownership checks, and payment callbacks. Review webhook diagnostics redaction and analytics route filtering before merging.
+
+---
+
+## [Dashboard reliability and loading] - 2026-11-28
+
+- Shared session restoration and in-flight dashboard profile and key requests. Preserved HTTP status and error codes in API errors.
+- Tied payment quotes to their selected inputs and used verified transaction status for payment-result copy.
+- Kept populated trading tables visible during refresh, guarded request ordering, and added first-load skeletons.
+- Adjusted dashboard navigation at tablet widths and improved keyboard and link semantics.
+- Updated the dev toolchain and added pull-request checks for the build, test suite, and dependency advisories.
+- Live session, checkout, role enforcement, and production performance verification still require a staging deployment.
+
+---
+
 ## [Landing page brand marks] - 2026-11-28
 
 - Bundled the official Bybit dark-background wordmark and Telegram logo from their press kits. The existing Tadex mark and exchange availability labels remain in use.

@@ -50,7 +50,7 @@ export default function AdminExecutionReconciliationPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-black tracking-tight text-foreground">
-              Position Reconciliation &amp; Invariant Telemetry
+              Position checks
             </h1>
             <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary border border-primary/20">
               Admin-4a Telemetry

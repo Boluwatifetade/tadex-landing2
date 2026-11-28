@@ -1,4 +1,4 @@
-import type { FreshnessState } from "@/components/dashboard/SyncFreshnessBeacon";
+type ExchangeStatusState = "fresh" | "syncing" | "stale" | "degraded" | "disconnected" | "error";
 
 export interface KeySummary {
   id: string;
@@ -26,8 +26,8 @@ export type DataFreshness =
 
 export interface ResolvedExchangeStatus {
   /** Combined StatusBadge state variant */
-  state: FreshnessState;
-  /** Human-readable status label for top utility bar beacon */
+  state: ExchangeStatusState;
+  /** Descriptive exchange status label */
   label: string;
   /** Authoritative connection health (derived strictly from activeKey.last_used_at vs communicationThresholdMs) */
   connectionHealth: ConnectionHealth;

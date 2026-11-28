@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/auth-store";
-import { API_BASE_URL } from "@/lib/api-client";
+import { refreshAccessToken } from "@/lib/api-client";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -12,7 +12,7 @@ interface ProtectedRouteProps {
 export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, setAccessToken, clear } = useAuthStore();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [isInitializing, setIsInitializing] = useState(true);
 
   useEffect(() => {
@@ -25,34 +25,11 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
         return;
       }
 
-      // Step 2: Access token in memory is null (e.g. hard page reload).
-      // Attempt silent refresh using httpOnly refresh cookie before making any redirect decisions.
-      try {
-        const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          if (data?.access_token) {
-            setAccessToken(data.access_token);
-            if (isMounted) setIsInitializing(false);
-            return;
-          }
-        }
-      } catch (err) {
-        // Network or fetch error
-        console.error("Silent refresh error during session restoration:", err);
-      }
-
-      // Step 3: Refresh failed or returned invalid response -> clear auth state and redirect to /login
-      clear();
-      if (isMounted) {
-        setIsInitializing(false);
+      const version = useAuthStore.getState().sessionVersion;
+      const token = await refreshAccessToken();
+      if (!isMounted) return;
+      setIsInitializing(false);
+      if (!token && useAuthStore.getState().sessionVersion === version) {
         const loginUrl = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
         router.replace(loginUrl);
       }
@@ -63,7 +40,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
     return () => {
       isMounted = false;
     };
-  }, [pathname, router, setAccessToken, clear]);
+  }, [pathname, router]);
 
   if (isInitializing) {
     return (

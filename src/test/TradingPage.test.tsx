@@ -29,13 +29,13 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText("Live Trading & Execution")).toBeInTheDocument();
-    expect(screen.getByText("BYBIT Connection Active")).toBeInTheDocument();
-    expect(screen.getByText(/Trade-Only/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Trading" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Bybit" })).toBeInTheDocument();
+    expect(screen.queryByText("Test mode")).not.toBeInTheDocument();
     expect(screen.getByText(/...4411/)).toBeInTheDocument();
 
-    expect(await screen.findByText(/Synced just now|Synced/i)).toBeInTheDocument();
-    expect(screen.queryByText("Sync Error")).not.toBeInTheDocument();
+    expect(await screen.findByText(/Checked just now|Checked/i)).toBeInTheDocument();
+    expect(screen.queryByText("Some trading data couldn’t be refreshed.")).not.toBeInTheDocument();
   });
 
   it("Case 2: keys error + positions success + orders success -> fresh (THE CORE FIX)", async () => {
@@ -48,13 +48,13 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText("Live Trading & Execution")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Trading" })).toBeInTheDocument();
     // Key failure is reflected in the exchange connection card
-    expect(screen.getByText("No Exchange Connected")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t check your exchange account")).toBeInTheDocument();
 
     // But execution state freshness remains fresh because exchange feeds succeeded!
-    expect(await screen.findByText(/Synced just now|Synced/i)).toBeInTheDocument();
-    expect(screen.queryByText("Sync Error")).not.toBeInTheDocument();
+    expect(await screen.findByText(/Checked just now|Checked/i)).toBeInTheDocument();
+    expect(screen.queryByText("Some trading data couldn’t be refreshed.")).not.toBeInTheDocument();
   });
 
   it("Case 3: keys success + positions error + orders success -> error", async () => {
@@ -67,8 +67,8 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText("Sync Error")).toBeInTheDocument();
-    expect(screen.queryByText(/Synced just now/i)).not.toBeInTheDocument();
+    expect(await screen.findByText("Some trading data couldn’t be refreshed.")).toBeInTheDocument();
+    expect(screen.queryByText(/Checked just now/i)).not.toBeInTheDocument();
   });
 
   it("Case 4: keys success + positions success + orders error -> error", async () => {
@@ -81,8 +81,8 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText("Sync Error")).toBeInTheDocument();
-    expect(screen.queryByText(/Synced just now/i)).not.toBeInTheDocument();
+    expect(await screen.findByText("Some trading data couldn’t be refreshed.")).toBeInTheDocument();
+    expect(screen.queryByText(/Checked just now/i)).not.toBeInTheDocument();
   });
 
   it("Case 5: keys error + positions error + orders success -> error", async () => {
@@ -95,9 +95,9 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText("Sync Error")).toBeInTheDocument();
-    expect(screen.getByText("No Exchange Connected")).toBeInTheDocument();
-    expect(screen.queryByText(/Synced just now/i)).not.toBeInTheDocument();
+    expect(await screen.findByText("Some trading data couldn’t be refreshed.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t check your exchange account")).toBeInTheDocument();
+    expect(screen.queryByText(/Checked just now/i)).not.toBeInTheDocument();
   });
 
   it("Case 6: keys error + positions success + orders error -> error", async () => {
@@ -110,12 +110,12 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText("Sync Error")).toBeInTheDocument();
-    expect(screen.getByText("No Exchange Connected")).toBeInTheDocument();
-    expect(screen.queryByText(/Synced just now/i)).not.toBeInTheDocument();
+    expect(await screen.findByText("Some trading data couldn’t be refreshed.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t check your exchange account")).toBeInTheDocument();
+    expect(screen.queryByText(/Checked just now/i)).not.toBeInTheDocument();
   });
 
-  it("Case 7: lastSyncedAt updates only upon successful completion", async () => {
+  it("Case 7: lastCheckedAt updates only upon successful completion", async () => {
     vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path) => {
       if (path === "/keys") return mockKeys;
       if (path.includes("/trading/positions")) throw new Error("Failed");
@@ -125,9 +125,9 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText("Sync Error")).toBeInTheDocument();
-    expect(screen.queryByText(/Synced just now/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Synced \d+s ago/i)).not.toBeInTheDocument();
+    expect(await screen.findByText("Some trading data couldn’t be refreshed.")).toBeInTheDocument();
+    expect(screen.queryByText(/Checked just now/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Checked \d+s ago/i)).not.toBeInTheDocument();
   });
 
   it("Case 8: polling initiation alone never sets fresh", async () => {
@@ -152,14 +152,14 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
     render(<TradingPage />);
 
     // Freshness must indicate syncing, never fresh
-    expect(await screen.findByText("Syncing with Bybit...")).toBeInTheDocument();
-    expect(screen.queryByText(/Synced just now/i)).not.toBeInTheDocument();
+    expect(await screen.findByText("Waiting for account data")).toBeInTheDocument();
+    expect(screen.queryByText(/Checked just now/i)).not.toBeInTheDocument();
 
     // Now resolve feeds
     resolvePositions!([]);
     resolveOrders!([]);
 
-    expect(await screen.findByText(/Synced just now|Synced/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Checked just now|Checked/i)).toBeInTheDocument();
   });
 
   it("Case 9: manual refresh follows same semantics", async () => {
@@ -174,16 +174,36 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText(/Synced just now|Synced/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Checked just now|Checked/i)).toBeInTheDocument();
     const initialCalls = callCount;
 
-    const refreshBtn = screen.getByRole("button", { name: /refresh now/i });
+    const refreshBtn = screen.getByRole("button", { name: /refresh trading data/i });
     fireEvent.click(refreshBtn);
 
     await waitFor(() => {
       expect(callCount).toBeGreaterThan(initialCalls);
     });
-    expect(await screen.findByText(/Synced just now|Synced/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Checked just now|Checked/i)).toBeInTheDocument();
+  });
+
+  it("keeps the selected order filter during a workspace refresh", async () => {
+    vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path) => path === "/keys" ? mockKeys : []);
+    render(<TradingPage />);
+    await screen.findByText(/Checked just now/i);
+    const filter = screen.getByRole("combobox", { name: "Filter orders by status" });
+    fireEvent.change(filter, { target: { value: "filled" } });
+    fireEvent.click(screen.getByRole("button", { name: "Refresh trading data" }));
+    await screen.findByText(/Checked just now/i);
+    expect(screen.getByRole("combobox", { name: "Filter orders by status" })).toHaveValue("filled");
+  });
+
+  it("labels a Bybit test account", async () => {
+    vi.spyOn(apiClientModule, "apiClient").mockImplementation(async (path) =>
+      path === "/keys" ? [{ ...mockKeys[0], is_testnet: true }] : []
+    );
+    render(<TradingPage />);
+    expect(await screen.findByText("Test mode")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Bybit" })).toBeInTheDocument();
   });
 
   it("Case 10: visibility-aware polling preserved", async () => {
@@ -198,7 +218,7 @@ describe("Live Trading Page (/dashboard/trading) - Freshness & Source-of-Truth",
 
     render(<TradingPage />);
 
-    expect(await screen.findByText(/Synced just now|Synced/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Checked just now|Checked/i)).toBeInTheDocument();
     const countBeforeVisibility = keysFetchCount;
 
     // Simulate tab becoming visible

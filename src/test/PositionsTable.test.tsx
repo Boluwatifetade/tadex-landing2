@@ -13,8 +13,8 @@ describe("PositionsTable", () => {
 
     render(<PositionsTable />);
 
-    expect(await screen.findByText("No active positions.")).toBeInTheDocument();
-    expect(screen.getByText("Automated signal triggers will open and monitor trades here.")).toBeInTheDocument();
+    expect(await screen.findByText("No open positions")).toBeInTheDocument();
+    expect(screen.getByText("Positions will appear here when they open.")).toBeInTheDocument();
   });
 
   it("renders active position with correct symbol, side, size, and PnL formatting across mobile and desktop views", async () => {
@@ -54,13 +54,13 @@ describe("PositionsTable", () => {
 
     render(<PositionsTable />);
 
-    expect(await screen.findByText("Failed to fetch positions")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t load positions.")).toBeInTheDocument();
 
     // Retry
     apiClientSpy.mockResolvedValueOnce([]);
-    const retryBtn = screen.getByRole("button", { name: "Retry" });
+    const retryBtn = screen.getByRole("button", { name: "Try again" });
     fireEvent.click(retryBtn);
 
-    expect(await screen.findByText("No active positions.")).toBeInTheDocument();
+    expect(await screen.findByText("No open positions")).toBeInTheDocument();
   });
 });

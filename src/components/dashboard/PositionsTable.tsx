@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { DashboardSkeleton } from "./DashboardSkeleton";
+import { formatTradePrice } from "@/lib/dashboard-format";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Loader2, RefreshCw, TrendingUp, TrendingDown, Layers } from "lucide-react";
+import { RefreshCw, TrendingUp, TrendingDown, Layers } from "lucide-react";
 
 export interface PositionOut {
   id: string;
@@ -26,35 +28,42 @@ interface PositionsTableProps {
 export default function PositionsTable({ onSyncSuccess, onSyncError }: PositionsTableProps = {}) {
   const [positions, setPositions] = useState<PositionOut[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const requestRef = useRef<AbortController | null>(null);
+  const [fetchError, setFetchError] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
 
   const fetchPositions = useCallback(async () => {
+    requestRef.current?.abort();
+    const request = new AbortController();
+    requestRef.current = request;
     setIsLoading(true);
-    setFetchError(null);
+    setFetchError(false);
     try {
-      const data = await apiClient<PositionOut[]>("/trading/positions");
-      setPositions(Array.isArray(data) ? data : []);
+      const data = await apiClient<PositionOut[]>("/trading/positions", { signal: request.signal });
+      if (request.signal.aborted) return;
+      if (!Array.isArray(data)) throw new Error("Invalid positions response");
+      setPositions(data);
+      setHasLoaded(true);
+      setCheckedAt(new Date());
       onSyncSuccess?.();
     } catch (err: unknown) {
+      if (request.signal.aborted) return;
       const msg = err instanceof Error ? err.message : "Failed to load positions";
-      setFetchError(msg);
+      setFetchError(true);
       onSyncError?.(err instanceof Error ? err : new Error(msg));
     } finally {
-      setIsLoading(false);
+      if (!request.signal.aborted) setIsLoading(false);
     }
   }, [onSyncSuccess, onSyncError]);
 
   useEffect(() => {
     fetchPositions();
+    return () => requestRef.current?.abort();
   }, [fetchPositions]);
 
-  const formatPrice = (val?: number | null) => {
-    if (val === undefined || val === null) return "-";
-    return `$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-  };
-
   const formatPnl = (val?: number | null) => {
-    if (val === undefined || val === null) return { text: "$0.00", className: "text-muted-foreground bg-secondary font-medium" };
+    if (val === undefined || val === null) return { text: "Unavailable", className: "text-muted-foreground bg-secondary font-medium" };
     const prefix = val > 0 ? "+" : "";
     const text = `${prefix}$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     if (val > 0) return { text, className: "text-emerald-500 bg-emerald-500/10 font-bold" };
@@ -69,8 +78,8 @@ export default function PositionsTable({ onSyncSuccess, onSyncError }: Positions
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-primary" />
             <div>
-              <CardTitle className="text-base font-semibold">Active Positions</CardTitle>
-              <CardDescription>Live open positions managed on connected exchanges.</CardDescription>
+              <CardTitle className="text-base font-semibold">Open positions</CardTitle>
+              <CardDescription>Positions on your connected exchange.</CardDescription>
             </div>
           </div>
           <Button
@@ -85,20 +94,28 @@ export default function PositionsTable({ onSyncSuccess, onSyncError }: Positions
         </div>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-10 text-muted-foreground space-y-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm font-medium">Loading open positions...</p>
+        {hasLoaded && isLoading && <p role="status" className="mb-3 text-xs text-muted-foreground">Updating positions…</p>}
+        {hasLoaded && fetchError && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-status-warning">
+            <p role="status">
+              Couldn’t refresh positions.{checkedAt && (
+                <> Last checked at <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>.</>
+              )}
+            </p>
+            <Button variant="outline" size="sm" onClick={fetchPositions}>Try again</Button>
           </div>
-        ) : fetchError ? (
+        )}
+        {!hasLoaded && isLoading ? (
+          <DashboardSkeleton label="Loading open positions..." />
+        ) : !hasLoaded && fetchError ? (
           <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive flex items-center justify-between">
-            <span>{fetchError}</span>
-            <Button variant="outline" size="sm" onClick={fetchPositions}>Retry</Button>
+            <span>Couldn’t load positions.</span>
+            <Button variant="outline" size="sm" onClick={fetchPositions}>Try again</Button>
           </div>
         ) : positions.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground space-y-2">
-            <p className="font-semibold text-foreground">No active positions.</p>
-            <p className="text-xs text-muted-foreground">Automated signal triggers will open and monitor trades here.</p>
+            <p className="font-semibold text-foreground">No open positions</p>
+            <p className="text-xs text-muted-foreground">Positions will appear here when they open.</p>
           </div>
         ) : (
           <>
@@ -139,15 +156,15 @@ export default function PositionsTable({ onSyncSuccess, onSyncError }: Positions
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block uppercase font-sans">Entry Price</span>
-                        <span className="text-foreground">{formatPrice(pos.entry_price)}</span>
+                        <span className="text-foreground">{formatTradePrice(pos.entry_price)}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block uppercase font-sans">Stop Loss</span>
-                        <span className="text-muted-foreground">{formatPrice(pos.stop_loss)}</span>
+                        <span className="text-muted-foreground">{formatTradePrice(pos.stop_loss)}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block uppercase font-sans">Take Profit</span>
-                        <span className="text-muted-foreground">{formatPrice(pos.take_profit)}</span>
+                        <span className="text-muted-foreground">{formatTradePrice(pos.take_profit)}</span>
                       </div>
                     </div>
                   </div>
@@ -165,7 +182,7 @@ export default function PositionsTable({ onSyncSuccess, onSyncError }: Positions
                     <th className="py-3 px-2 font-medium">Size</th>
                     <th className="py-3 px-2 font-medium">Entry Price</th>
                     <th className="py-3 px-2 font-medium">Leverage</th>
-                    <th className="py-3 px-2 font-medium">Unrealized PnL</th>
+                    <th className="py-3 px-2 font-medium">Open profit and loss</th>
                     <th className="py-3 px-2 font-medium">SL / TP</th>
                   </tr>
                 </thead>
@@ -186,7 +203,7 @@ export default function PositionsTable({ onSyncSuccess, onSyncError }: Positions
                           </span>
                         </td>
                         <td className="py-3 px-2 font-mono text-foreground">{pos.size}</td>
-                        <td className="py-3 px-2 font-mono text-foreground">{formatPrice(pos.entry_price)}</td>
+                        <td className="py-3 px-2 font-mono text-foreground">{formatTradePrice(pos.entry_price)}</td>
                         <td className="py-3 px-2 font-medium text-foreground">{pos.leverage ? `${pos.leverage}x` : "-"}</td>
                         <td className="py-3 px-2 font-mono">
                           <span className={`rounded-md px-2 py-1 text-xs ${pnl.className}`}>
@@ -194,8 +211,8 @@ export default function PositionsTable({ onSyncSuccess, onSyncError }: Positions
                           </span>
                         </td>
                         <td className="py-3 px-2 text-xs text-muted-foreground font-mono">
-                          <div>SL: {formatPrice(pos.stop_loss)}</div>
-                          <div>TP: {formatPrice(pos.take_profit)}</div>
+                          <div>SL: {formatTradePrice(pos.stop_loss)}</div>
+                          <div>TP: {formatTradePrice(pos.take_profit)}</div>
                         </td>
                       </tr>
                     );

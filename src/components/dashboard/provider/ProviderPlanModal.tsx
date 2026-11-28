@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalFocus } from "@/lib/use-modal-focus";
+
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -100,6 +102,7 @@ export default function ProviderPlanModal({
     setServerError(null);
   }, [planToEdit, isOpen, reset, activeCount]);
 
+  const dialogRef = useModalFocus(isOpen, onClose);
   if (!isOpen) return null;
 
   const currentName = watch("name") || "";
@@ -176,6 +179,8 @@ export default function ProviderPlanModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in-0 duration-150"

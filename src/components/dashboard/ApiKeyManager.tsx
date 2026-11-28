@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,7 +79,7 @@ export default function ApiKeyManager() {
         }),
       });
 
-      setSubmitSuccess("Bybit API key connected successfully! Automated trade execution is active.");
+      setSubmitSuccess("Bybit API key saved. Check Overview for execution readiness.");
       setApiKey("");
       setApiSecret("");
       
@@ -189,7 +190,7 @@ export default function ApiKeyManager() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-base font-semibold">Connected Exchange Keys</CardTitle>
-                <CardDescription>Active API credentials registered for signal execution.</CardDescription>
+                <CardDescription>API keys you’ve connected to Tadex.</CardDescription>
               </div>
               <Button
                 variant="outline"
@@ -203,11 +204,11 @@ export default function ApiKeyManager() {
             </div>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-10 text-muted-foreground space-y-3">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-sm font-medium">Loading exchange keys...</p>
-              </div>
+            {isLoading && (keys.length > 0) && (
+        <p role="status" className="mb-3 text-xs text-muted-foreground">Refreshing exchange keys…</p>
+      )}
+      {isLoading && !(keys.length > 0) ? (
+              <DashboardSkeleton label="Loading exchange keys..." />
             ) : fetchError ? (
               <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive flex items-center justify-between">
                 <span>{fetchError}</span>
@@ -220,7 +221,7 @@ export default function ApiKeyManager() {
                 </div>
                 <div className="space-y-1">
                   <p className="font-semibold text-foreground">No exchange connected yet</p>
-                  <p className="text-xs text-muted-foreground">Connect your Bybit API key using the form to start automated trading.</p>
+                  <p className="text-xs text-muted-foreground">Add your Bybit API key to connect your account.</p>
                 </div>
               </div>
             ) : (
@@ -278,7 +279,7 @@ export default function ApiKeyManager() {
                           Confirm Disconnection
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          Revoking this key will pause automated trading execution. Are you sure?
+                          Removing this key pauses automated trading for this exchange account.
                         </p>
                         <div className="flex items-center gap-2 pt-1">
                           <Button

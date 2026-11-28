@@ -92,6 +92,6 @@ describe("ProviderDetailView", () => {
     const subscribeBtn = await screen.findByRole("button", { name: "Subscribe to Plan" });
     fireEvent.click(subscribeBtn);
 
-    expect(await screen.findByText("Transparent Checkout Quote")).toBeInTheDocument();
+    expect(await screen.findByText("Review your payment")).toBeInTheDocument();
   });
 });

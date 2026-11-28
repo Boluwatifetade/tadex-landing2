@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { formatWinRate } from "@/lib/dashboard-format";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { Loader2, RefreshCw, BadgeCheck, Users, Signal, TrendingUp, ArrowLeft, Check, Shield } from "lucide-react";
+import { RefreshCw, BadgeCheck, Users, Signal, TrendingUp, ArrowLeft, Check, Shield } from "lucide-react";
 import CheckoutQuoteModal from "@/components/dashboard/CheckoutQuoteModal";
 import { PlanOut } from "@/components/dashboard/PricingGrid";
 import { ProviderOut } from "@/components/dashboard/ProviderDirectory";
@@ -52,7 +54,7 @@ export default function ProviderDetailView({ providerId }: ProviderDetailViewPro
     setIsQuoteOpen(true);
   };
 
-  const winRateFormatted = provider?.win_rate != null ? `${(provider.win_rate * 100).toFixed(1)}%` : "N/A";
+  const winRateFormatted = formatWinRate(provider?.win_rate);
 
   return (
     <div className="space-y-6">
@@ -75,11 +77,11 @@ export default function ProviderDetailView({ providerId }: ProviderDetailViewPro
         </Button>
       </div>
 
-      {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground space-y-3">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-sm font-medium">Loading provider profile and plans...</p>
-        </div>
+      {isLoading && (provider) && (
+        <p role="status" className="mb-3 text-xs text-muted-foreground">Refreshing provider details…</p>
+      )}
+      {isLoading && !(provider) ? (
+        <DashboardSkeleton label="Loading provider profile and plans..." />
       ) : errorMsg || !provider ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 text-center space-y-3">
           <p className="text-sm text-destructive font-medium">{errorMsg || "Provider not found or inactive."}</p>

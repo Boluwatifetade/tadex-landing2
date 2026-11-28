@@ -15,7 +15,7 @@ describe("ApiKeyManager", () => {
     render(<ApiKeyManager />);
 
     expect(await screen.findByText("No exchange connected yet")).toBeInTheDocument();
-    expect(screen.getByText("Connect your Bybit API key using the form to start automated trading.")).toBeInTheDocument();
+    expect(screen.getByText("Add your Bybit API key to connect your account.")).toBeInTheDocument();
   });
 
   it("renders connected key card with correct masked key representation and environment badge", async () => {
@@ -109,7 +109,7 @@ describe("ApiKeyManager", () => {
 
     // 2. Verify confirmation banner appears and DELETE has NOT fired yet
     expect(screen.getByText("Confirm Disconnection")).toBeInTheDocument();
-    expect(screen.getByText("Revoking this key will pause automated trading execution. Are you sure?")).toBeInTheDocument();
+    expect(screen.getByText("Removing this key pauses automated trading for this exchange account.")).toBeInTheDocument();
 
     const deleteCallsBeforeConfirm = apiClientSpy.mock.calls.filter(([p, o]) => p.includes("key_to_delete_999") && o?.method === "DELETE");
     expect(deleteCallsBeforeConfirm.length).toBe(0);

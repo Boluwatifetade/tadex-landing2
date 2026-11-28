@@ -46,49 +46,50 @@ export default function ExecutionReadinessChecklist({
   const items: ReadinessChecklistItem[] = [
     {
       id: "email",
-      title: "Account Verified",
+      title: "Email address",
       subtitle: emailVerified
         ? userEmail || "Email verified"
-        : "Verify email to authorize account actions",
+        : "Confirm the email address you use for Tadex.",
       completed: emailVerified,
       href: "/dashboard/settings",
-      actionText: emailVerified ? "Verified" : "Verify Email",
+      actionText: emailVerified ? "Verified" : "Verify email",
     },
     {
       id: "exchange",
-      title: "Exchange API Key",
+      title: "Bybit account",
       subtitle:
         exchangeConnected && activeExchange
           ? `Key configured: ${activeExchange.toUpperCase()} (${activeKeyMasked || "****"})`
-          : "Connect Bybit trade-only API key",
+          : "Add a Bybit API key with trading permissions.",
       completed: exchangeConnected,
       href: "/dashboard/keys",
-      actionText: exchangeConnected ? "Manage Key" : "Connect Key",
+      actionText: exchangeConnected ? "Manage API key" : "Connect Bybit",
     },
     {
       id: "telegram",
-      title: "Telegram Alerts",
+      title: "Telegram alerts",
       subtitle: telegramLinked
-        ? `@${telegramUsername || "Linked Account"}`
-        : "Pair Telegram bot for execution notifications",
+        ? (telegramUsername ? `@${telegramUsername.replace(/^@/, "")}` : "Telegram linked")
+        : "Link Telegram to get trade alerts.",
       completed: telegramLinked,
       href: "/dashboard/settings",
       actionText: telegramLinked ? "Linked" : "Link Telegram",
     },
     {
       id: "subscription",
-      title: "Platform Subscription",
+      title: "Trading plan",
       subtitle: subscriptionActive
         ? `Tier: ${subscriptionTier || "Active"}`
-        : "Select plan for automated trading features",
+        : "Find the plan that fits how you trade.",
       completed: subscriptionActive,
       href: "/dashboard/billing",
-      actionText: subscriptionActive ? "Manage Plan" : "Subscribe",
+      actionText: subscriptionActive ? "Manage plan" : "Choose a plan",
     },
   ];
 
   const completedCount = items.filter((i) => i.completed).length;
-  const isFullyReady = completedCount === items.length;
+  const nextStep = items.find((item) => !item.completed);
+  const isFullyReady = !nextStep;
 
   if (isLoading) {
     return (
@@ -125,10 +126,10 @@ export default function ExecutionReadinessChecklist({
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2 text-text-primary">
               <ShieldCheck className="h-5 w-5 text-brand-accent shrink-0" />
-              <span>Account Setup Checklist</span>
+              <span>Set up your account</span>
             </CardTitle>
             <CardDescription className="text-text-muted mt-0.5">
-              Completion status of foundational account and exchange configuration requirements.
+              Finish setup to use all the features available on your plan.
             </CardDescription>
           </div>
 
@@ -143,66 +144,78 @@ export default function ExecutionReadinessChecklist({
               )}
             >
               {isFullyReady
-                ? "Setup Complete"
-                : `${completedCount} of 4 Completed`}
+                ? "Setup complete"
+                : `${completedCount} of ${items.length} complete`}
             </span>
           </div>
         </div>
       </CardHeader>
 
+      {nextStep && (
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-text-primary">Next step</p>
+            <p className="text-sm text-text-muted">{nextStep.subtitle}</p>
+          </div>
+          <Button asChild size="sm"><Link href={nextStep.href}>{nextStep.actionText}</Link></Button>
+        </CardContent>
+      )}
       <CardContent>
-        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((step, idx) => (
-            <div
-              key={step.id}
-              data-testid={`checklist-step-${step.id}`}
-              className={cn(
-                "flex flex-col justify-between rounded-xl border p-4 transition-all duration-150",
-                step.completed
-                  ? "border-status-success/30 bg-status-success/5"
-                  : "border-surface-elevated bg-surface-subtle/50 hover:bg-surface-subtle"
-              )}
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
-                    Step {idx + 1}
-                  </span>
-                  {step.completed ? (
-                    <CheckCircle2
-                      data-testid={`icon-completed-${step.id}`}
-                      className="h-4 w-4 text-status-success"
-                    />
-                  ) : (
-                    <Clock
-                      data-testid={`icon-pending-${step.id}`}
-                      className="h-4 w-4 text-text-tertiary"
-                    />
-                  )}
+        <details className="border-t border-surface-elevated pt-3">
+          <summary className="cursor-pointer text-sm font-medium text-text-secondary">See setup steps</summary>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {items.map((step, idx) => (
+              <div
+                key={step.id}
+                data-testid={`checklist-step-${step.id}`}
+                className={cn(
+                  "flex flex-col justify-between rounded-xl border p-4 transition-colors duration-150",
+                  step.completed
+                    ? "border-status-success/30 bg-status-success/5"
+                    : "border-surface-elevated bg-surface-subtle/50 hover:bg-surface-subtle"
+                )}
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+                      Step {idx + 1}
+                    </span>
+                    {step.completed ? (
+                      <CheckCircle2
+                        data-testid={`icon-completed-${step.id}`}
+                        className="h-4 w-4 text-status-success"
+                      />
+                    ) : (
+                      <Clock
+                        data-testid={`icon-pending-${step.id}`}
+                        className="h-4 w-4 text-text-tertiary"
+                      />
+                    )}
+                  </div>
+
+                  <p className="mt-2.5 text-sm font-semibold text-text-primary">
+                    {step.title}
+                  </p>
+                  <p className="mt-1 text-xs text-text-muted line-clamp-2 leading-relaxed">
+                    {step.subtitle}
+                  </p>
                 </div>
 
-                <p className="mt-2.5 text-sm font-semibold text-text-primary">
-                  {step.title}
-                </p>
-                <p className="mt-1 text-xs text-text-muted line-clamp-2 leading-relaxed">
-                  {step.subtitle}
-                </p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-surface-elevated/60">
-                <Link href={step.href}>
-                  <Button
-                    variant={step.completed ? "ghost" : "outline"}
-                    size="sm"
-                    className="w-full text-xs h-8"
-                  >
-                    <span>{step.actionText}</span>
+                <div className="mt-4 pt-3 border-t border-surface-elevated/60">
+                  <Button asChild
+                      variant={step.completed ? "ghost" : "outline"}
+                      size="sm"
+                      className="w-full text-xs h-8"
+                    >
+                    <Link href={step.href}>
+                      <span>{step.actionText}</span>
+                    </Link>
                   </Button>
-                </Link>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </details>
       </CardContent>
     </Card>
   );

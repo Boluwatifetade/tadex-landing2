@@ -71,47 +71,44 @@ function BillingPageContent() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
           <CreditCard className="h-6 w-6 text-primary" />
-          Subscription & Billing
+          Billing
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your trade execution plan, browse multi-currency pricing tiers, and generate transparent checkout quotes.
+          See your plan or compare other options.
         </p>
       </div>
+
+      <SubscriptionCard />
 
       {/* Pending Transaction Resume Alert */}
       {pendingRefData && (
         <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-2.5 font-medium text-foreground">
-            <Clock className="h-5 w-5 text-primary shrink-0 animate-pulse" />
+            <Clock aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
             <div>
-              <span>You have a pending checkout verification in progress for </span>
-              <span className="font-bold">{pendingRefData.plan_name || "a subscription plan"}</span>
-              <span className="text-muted-foreground"> ({pendingRefData.currency || "USD"})</span>.
+              <p>We haven’t confirmed your payment{pendingRefData.plan_name ? ` for ${pendingRefData.plan_name}` : ""} yet.</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            <Link href={`/dashboard/billing/checkout/result?reference=${encodeURIComponent(pendingRefData.reference)}`}>
-              <Button size="sm" variant="default" className="text-xs gap-1.5 h-8">
-                Check Status
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+            <Button asChild size="sm" className="h-8 gap-1.5 text-xs">
+              <Link href={`/dashboard/billing/checkout/result?reference=${encodeURIComponent(pendingRefData.reference)}`}>
+                Check payment status
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={handleDismissPending}
               className="text-xs h-8 text-muted-foreground hover:text-foreground"
-              title="Dismiss notification"
+              aria-label="Dismiss payment reminder"
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
         </div>
       )}
-
-      {/* Active Subscription Status Card */}
-      <SubscriptionCard />
 
       {/* Multi-Currency Dynamic Pricing Grid */}
       <PricingGrid />

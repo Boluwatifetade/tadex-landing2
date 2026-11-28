@@ -1,32 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import AdminRoute from "@/components/admin/AdminRoute";
 import AdminHeader from "@/components/admin/AdminHeader";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import { apiClient } from "@/lib/api-client";
-
-interface UserMeResponse {
-  email?: string;
-  role?: string;
-}
+import { useAuthStore } from "@/lib/auth-store";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const [adminEmail, setAdminEmail] = useState<string | undefined>(undefined);
-
-  useEffect(() => {
-    async function fetchUser() {
-      try {
-        const user = await apiClient<UserMeResponse>("/me");
-        if (user?.email) {
-          setAdminEmail(user.email);
-        }
-      } catch {
-        /* handled by AdminRoute */
-      }
-    }
-    fetchUser();
-  }, []);
+  const adminEmail = useAuthStore((state) => state.user?.email);
 
   return (
     <AdminRoute>

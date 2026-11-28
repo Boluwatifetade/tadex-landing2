@@ -2,37 +2,20 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
-import { apiClient } from "@/lib/api-client";
+import Image from "next/image";
+import { loadDashboardKeys } from "@/lib/dashboard-session";
+import { type KeySummary } from "@/lib/exchange-status";
 import PositionsTable from "@/components/dashboard/PositionsTable";
 import OrdersTable from "@/components/dashboard/OrdersTable";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import {
-  LineChart,
-  RefreshCw,
-  KeyRound,
-  ShieldCheck,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Radio,
-  ExternalLink,
-} from "lucide-react";
-
-interface KeyResponse {
-  id: string;
-  exchange: string;
-  api_key_masked: string;
-  is_testnet: boolean;
-  status: string;
-  created_at?: string;
-  last_used_at?: string;
-}
+import { RefreshCw } from "lucide-react";
 
 type FreshnessState = "fresh" | "syncing" | "stale" | "error";
 
 export default function TradingPage() {
-  const [keys, setKeys] = useState<KeyResponse[]>([]);
+  const [keys, setKeys] = useState<KeySummary[]>([]);
+  const [keysUnavailable, setKeysUnavailable] = useState(false);
+  const keyRequest = useRef(0);
   const [isKeysLoading, setIsKeysLoading] = useState(true);
 
   // Freshness tracking
@@ -67,6 +50,7 @@ export default function TradingPage() {
     // Only when both exchange execution feeds have successfully resolved
     if (positions === "success" && orders === "success") {
       setFreshness("fresh");
+      setSecondsAgo(0);
       setLastSyncedAt(new Date());
       setIsRefreshing(false);
     }
@@ -83,54 +67,60 @@ export default function TradingPage() {
 
   // Fetch exchange key health independently (Tadex backend credential authority; does not gate exchange execution freshness)
   const fetchExchangeKeys = useCallback(async () => {
+    const request = ++keyRequest.current;
     setIsKeysLoading(true);
     try {
-      const data = await apiClient<KeyResponse[]>("/keys");
-      setKeys(Array.isArray(data) ? data : []);
+      const data = await loadDashboardKeys();
+      if (keyRequest.current !== request) return;
+      if (!Array.isArray(data)) throw new Error("Invalid exchange keys response");
+      setKeys(data);
+      setKeysUnavailable(false);
     } catch {
-      setKeys([]);
+      if (keyRequest.current === request) setKeysUnavailable(true);
     } finally {
-      setIsKeysLoading(false);
+      if (keyRequest.current === request) setIsKeysLoading(false);
     }
   }, []);
 
   const handlePositionsSuccess = useCallback(() => {
-    const cycleId = syncCycleRef.current.cycleId;
+    if (syncCycleRef.current.cycleId !== refreshTrigger) return;
     syncCycleRef.current.positions = "success";
-    evaluateCycle(cycleId);
-  }, [evaluateCycle]);
+    evaluateCycle(refreshTrigger);
+  }, [evaluateCycle, refreshTrigger]);
 
   const handlePositionsError = useCallback(() => {
-    const cycleId = syncCycleRef.current.cycleId;
+    if (syncCycleRef.current.cycleId !== refreshTrigger) return;
     syncCycleRef.current.positions = "error";
-    evaluateCycle(cycleId);
-  }, [evaluateCycle]);
+    evaluateCycle(refreshTrigger);
+  }, [evaluateCycle, refreshTrigger]);
 
   const handleOrdersSuccess = useCallback(() => {
-    const cycleId = syncCycleRef.current.cycleId;
+    if (syncCycleRef.current.cycleId !== refreshTrigger) return;
     syncCycleRef.current.orders = "success";
-    evaluateCycle(cycleId);
-  }, [evaluateCycle]);
+    evaluateCycle(refreshTrigger);
+  }, [evaluateCycle, refreshTrigger]);
 
   const handleOrdersError = useCallback(() => {
-    const cycleId = syncCycleRef.current.cycleId;
+    if (syncCycleRef.current.cycleId !== refreshTrigger) return;
     syncCycleRef.current.orders = "error";
-    evaluateCycle(cycleId);
-  }, [evaluateCycle]);
+    evaluateCycle(refreshTrigger);
+  }, [evaluateCycle, refreshTrigger]);
 
-  const triggerManualSync = useCallback(() => {
-    setIsRefreshing(true);
-    setRefreshTrigger((prev) => {
-      const next = prev + 1;
-      startSyncCycle(next);
-      fetchExchangeKeys();
-      return next;
-    });
+  const sync = useCallback((manual: boolean) => {
+    if (manual) setIsRefreshing(true);
+    const next = syncCycleRef.current.cycleId + 1;
+    startSyncCycle(next);
+    setRefreshTrigger(next);
+    fetchExchangeKeys();
+    return () => { keyRequest.current += 1; };
   }, [startSyncCycle, fetchExchangeKeys]);
+
+  const triggerManualSync = useCallback(() => sync(true), [sync]);
 
   useEffect(() => {
     startSyncCycle(0);
     fetchExchangeKeys();
+    return () => { keyRequest.current += 1; };
   }, [startSyncCycle, fetchExchangeKeys]);
 
   // Tab-aware polling: Poll every 15s only when tab is active/visible
@@ -141,12 +131,7 @@ export default function TradingPage() {
       if (pollInterval) clearInterval(pollInterval);
       pollInterval = setInterval(() => {
         if (typeof document !== "undefined" && document.visibilityState === "visible") {
-          setRefreshTrigger((prev) => {
-            const next = prev + 1;
-            startSyncCycle(next);
-            fetchExchangeKeys();
-            return next;
-          });
+          sync(false);
         }
       }, 15000);
     };
@@ -167,7 +152,7 @@ export default function TradingPage() {
       if (pollInterval) clearInterval(pollInterval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [startSyncCycle, fetchExchangeKeys, triggerManualSync]);
+  }, [sync, triggerManualSync]);
 
   // Seconds ago timer calculation
   useEffect(() => {
@@ -184,133 +169,78 @@ export default function TradingPage() {
     return () => clearInterval(timer);
   }, [lastSyncedAt, freshness]);
 
-  const activeKey = keys.find((k) => k.status === "active") || (keys.length > 0 ? keys[0] : null);
+  const activeKey = keys.find((k) => k.status === "active") ?? null;
+
+  const isBybit = activeKey?.exchange.toLowerCase() === "bybit";
+  const timeAgo = secondsAgo < 3 ? "just now"
+    : secondsAgo < 60 ? `${secondsAgo}s ago`
+    : `${Math.floor(secondsAgo / 60)} min ago`;
 
   return (
-    <div className="space-y-8">
-      {/* Header with Title and Freshness Indicator */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <LineChart className="h-6 w-6 text-primary" />
-            Live Trading & Execution
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Real-time execution monitoring for connected exchange accounts.
-          </p>
-        </div>
-
-        {/* Freshness Badge and Refresh Button */}
-        <div className="flex items-center gap-3 self-start sm:self-auto">
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs shadow-xs">
-            {freshness === "fresh" && (
-              <>
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-emerald-500 font-medium">
-                  {secondsAgo <= 2 ? "Synced just now" : `Synced ${secondsAgo}s ago`}
-                </span>
-              </>
-            )}
-            {freshness === "syncing" && (
-              <>
-                <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping" />
-                <span className="text-amber-500 font-medium">Syncing with Bybit...</span>
-              </>
-            )}
-            {freshness === "stale" && (
-              <>
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                <span className="text-amber-500 font-medium">{`Stale (${secondsAgo}s ago)`}</span>
-              </>
-            )}
-            {freshness === "error" && (
-              <>
-                <span className="h-2 w-2 rounded-full bg-destructive" />
-                <span className="text-destructive font-medium">Sync Error</span>
-              </>
-            )}
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={triggerManualSync}
-            disabled={isRefreshing}
-            className="gap-2"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
-            <span className="hidden sm:inline">Refresh Now</span>
+    <div className="space-y-6">
+      <div className="space-y-3 border-b border-border pb-4">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Trading</h1>
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+          {isKeysLoading && !activeKey ? (
+            <div role="status" className="h-6 w-40 rounded bg-muted motion-safe:animate-pulse">
+              <span className="sr-only">Checking your exchange account</span>
+            </div>
+          ) : (
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                {activeKey ? (
+                  <>
+                    {isBybit ? (
+                      <Image src="/brands/bybit-dark.svg" alt="Bybit" width={347} height={120} unoptimized
+                        className="h-auto w-14 shrink-0 rounded-sm bg-surface-primary px-1 py-0.5" />
+                    ) : (
+                      <span className="text-sm font-semibold capitalize">{activeKey.exchange}</span>
+                    )}
+                    {activeKey.is_testnet && (
+                      <span className="rounded-md bg-status-warning/10 px-2 py-0.5 text-xs font-medium text-status-warning">Test mode</span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-sm font-medium">{keysUnavailable ? "Couldn’t check your exchange account" : "Connect Bybit to see your positions"}</span>
+                )}
+                {!keysUnavailable && (
+                  <Button asChild variant={activeKey ? "link" : "default"} size="sm" className={activeKey ? "h-auto px-0" : ""}>
+                    <Link href="/dashboard/keys">{activeKey ? "Manage API key" : "Connect Bybit"}</Link>
+                  </Button>
+                )}
+              </div>
+              {activeKey && (
+                <p className="text-xs text-muted-foreground">
+                  {keysUnavailable ? "Couldn’t check your exchange account" : `API key ${activeKey.api_key_masked}`}
+                </p>
+              )}
+            </div>
+          )}
+          <Button variant="outline" size="sm" onClick={triggerManualSync} disabled={isRefreshing} className="gap-2">
+            <RefreshCw aria-hidden="true" className={`h-4 w-4 ${isRefreshing ? "motion-safe:animate-spin" : ""}`} />
+            Refresh trading data
           </Button>
         </div>
       </div>
 
-      {/* Exchange Connection Status Banner */}
-      <Card className="border-border bg-card shadow-xs">
-        <CardContent className="p-4 sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-                activeKey ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground"
-              }`}>
-                <Radio className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-foreground">
-                    {activeKey
-                      ? `${activeKey.exchange.toUpperCase()} Connection Active`
-                      : "No Exchange Connected"}
-                  </h2>
-                  {activeKey && (
-                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-500 border border-emerald-500/20">
-                      Trade-Only
-                    </span>
-                  )}
-                  {activeKey?.is_testnet && (
-                    <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-500 border border-amber-500/20">
-                      Testnet
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {activeKey
-                    ? `Encrypted API key: ${activeKey.api_key_masked} · Withdrawals disabled by policy.`
-                    : "Connect your Bybit trade-only API key to enable live signal execution."}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              {activeKey ? (
-                <Link href="/dashboard/keys">
-                  <Button variant="outline" size="sm" className="text-xs gap-1.5">
-                    <KeyRound className="h-3.5 w-3.5" />
-                    Manage Key
-                  </Button>
-                </Link>
-              ) : (
-                <Link href="/dashboard/keys">
-                  <Button variant="default" size="sm" className="text-xs gap-1.5">
-                    <KeyRound className="h-3.5 w-3.5" />
-                    Connect Bybit Key
-                  </Button>
-                </Link>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <p className="text-xs text-muted-foreground" data-testid="trading-data-status">
+        {freshness === "error" && "Some trading data couldn’t be refreshed."}
+        {freshness !== "error" && !lastSyncedAt && "Waiting for account data"}
+        {freshness !== "error" && lastSyncedAt && (
+          <time dateTime={lastSyncedAt.toISOString()} title={lastSyncedAt.toLocaleString()}>
+            {freshness === "stale" ? "Last checked" : "Checked"} {timeAgo}
+          </time>
+        )}
+      </p>
 
       {/* Live Positions Table */}
       <PositionsTable
-        key={`positions-${refreshTrigger}`}
         onSyncSuccess={handlePositionsSuccess}
         onSyncError={handlePositionsError}
       />
 
       {/* Open Orders Table */}
       <OrdersTable
-        key={`orders-${refreshTrigger}`}
         onSyncSuccess={handleOrdersSuccess}
         onSyncError={handleOrdersError}
       />

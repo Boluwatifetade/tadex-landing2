@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Loader2, RefreshCw, ShieldCheck, ShieldAlert, AlertTriangle, Info, Calendar } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Loader2, RefreshCw, ShieldCheck, ShieldAlert, AlertTriangle, Calendar } from "lucide-react";
 import { subscriptionNoticeText } from "@/lib/subscription-notice";
 
 export interface SubscriptionOut {
@@ -36,17 +36,16 @@ export interface SubscriptionCardProps {
 export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCardProps) {
   const [subscriptionData, setSubscriptionData] = useState<UserSubscriptionResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [fetchError, setFetchError] = useState(false);
 
   const fetchSubscription = useCallback(async () => {
     setIsLoading(true);
-    setFetchError(null);
+    setFetchError(false);
     try {
       const data = await apiClient<UserSubscriptionResponse>("/billing/subscription");
       setSubscriptionData(data || { has_active_subscription: false, subscription: null, notifications: [] });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load subscription status";
-      setFetchError(msg);
+    } catch {
+      setFetchError(true);
     } finally {
       setIsLoading(false);
     }
@@ -56,21 +55,13 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
     fetchSubscription();
   }, [fetchSubscription, refreshTrigger]);
 
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return "-";
-    try {
-      return new Date(dateStr).toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
   const hasActive = Boolean(subscriptionData?.has_active_subscription && subscriptionData?.subscription?.is_active);
   const sub = subscriptionData?.subscription;
+  const periodEnd = sub?.current_period_end || sub?.expires_at;
+  const periodEndDate = periodEnd ? new Date(periodEnd) : null;
+  const formattedPeriodEnd = periodEndDate && !Number.isNaN(periodEndDate.getTime())
+    ? periodEndDate.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+    : null;
   const notifications = (subscriptionData?.notifications ?? []).map(subscriptionNoticeText).filter(Boolean);
 
   return (
@@ -84,8 +75,7 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
               <ShieldAlert className="h-5 w-5 text-amber-500" />
             )}
             <div>
-              <CardTitle className="text-base font-semibold">Current Subscription</CardTitle>
-              <CardDescription>Automated trade signal execution plan status.</CardDescription>
+              <CardTitle className="text-base font-semibold">Your plan</CardTitle>
             </div>
           </div>
           <Button
@@ -103,12 +93,12 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-8 text-muted-foreground space-y-3">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm font-medium">Checking subscription status...</p>
+            <p className="text-sm font-medium">Loading your plan…</p>
           </div>
         ) : fetchError ? (
           <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive flex items-center justify-between">
-            <span>{fetchError}</span>
-            <Button variant="outline" size="sm" onClick={fetchSubscription}>Retry</Button>
+            <span>Couldn’t load your plan.</span>
+            <Button variant="outline" size="sm" onClick={fetchSubscription}>Try again</Button>
           </div>
         ) : !hasActive ? (
           <div className="rounded-lg border border-dashed border-border p-6 text-center space-y-3">
@@ -116,9 +106,9 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
               <ShieldAlert className="h-6 w-6" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base">No active subscription</h3>
+              <h3 className="font-semibold text-foreground text-base">No active plan</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                You are currently on the Free / Demo tier. Subscribe to a plan below to activate automated signal execution on Bybit.
+                Compare plans below to see what’s included.
               </p>
             </div>
           </div>
@@ -129,10 +119,10 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
               <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-xs text-destructive flex items-start gap-3">
                 <AlertTriangle aria-hidden="true" className="h-5 w-5 shrink-0 mt-0.5 text-destructive" />
                 <div className="space-y-1">
-                  <h4 className="font-bold text-sm text-destructive">Signal Execution Paused</h4>
+                  <h4 className="font-bold text-sm text-destructive">Trading from this provider is paused</h4>
                   <p>
                     {notifications.find((n) => n.toLowerCase().includes("provider")) ||
-                      "Your signal provider is currently suspended — signal execution is temporarily paused."}
+                      "Tadex has paused trades from this signal provider."}
                   </p>
                 </div>
               </div>
@@ -141,8 +131,8 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
             {/* Active Subscription Details Grid */}
             <div className="rounded-xl border border-border bg-card/60 p-4 grid gap-4 sm:grid-cols-4">
               <div>
-                <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Tier / Plan</span>
-                <p className="text-base font-bold text-foreground capitalize mt-0.5">{sub?.tier || "Standard"}</p>
+                <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Plan</span>
+                <p className="text-base font-bold text-foreground capitalize mt-0.5">{sub?.tier || "Plan name unavailable"}</p>
               </div>
 
               <div>
@@ -155,29 +145,31 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
                       ? "bg-amber-500/10 text-amber-500"
                       : "bg-destructive/10 text-destructive"
                   }`}>
-                    {sub?.status}
+                    {sub?.status === "trialing" ? "On trial" : sub?.status?.replaceAll("_", " ")}
                   </span>
                 </div>
               </div>
 
               <div>
-                <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Provider Status</span>
+                <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Signal provider</span>
                 <div className="mt-1">
                   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                    !sub?.provider_status || sub?.provider_status === "active"
-                      ? "bg-emerald-500/10 text-emerald-500"
+                    sub?.provider_status === "active"
+                      ? "bg-status-success/10 text-status-success"
+                      : !sub?.provider_status
+                      ? "bg-muted text-muted-foreground"
                       : "bg-destructive/10 text-destructive"
                   }`}>
-                    {sub?.provider_status || "Active"}
+                    {sub?.provider_status || "Status unavailable"}
                   </span>
                 </div>
               </div>
 
               <div>
-                <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Renewal / Expiry</span>
+                <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Current period ends</span>
                 <p className="text-sm font-medium text-foreground mt-1 flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                  {formatDate(sub?.current_period_end || sub?.expires_at)}
+                  {formattedPeriodEnd || "Date unavailable"}
                 </p>
               </div>
             </div>

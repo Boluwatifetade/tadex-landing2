@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useModalFocus } from "@/lib/use-modal-focus";
+
+import { useEffect, useState, useCallback, useRef } from "react";
 import { apiClient } from "@/lib/api-client";
 import { checkoutDestination } from "@/lib/navigation-safety";
 import { Button } from "@/components/ui/button";
@@ -42,7 +44,10 @@ interface CheckoutQuoteModalProps {
 export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQuoteModalProps) {
   const [durationMonths, setDurationMonths] = useState<number>(1);
   const [selectedCurrency, setSelectedCurrency] = useState<string>("USD");
-  const [quote, setQuote] = useState<CheckoutQuoteResponse | null>(null);
+  const [quotedSelection, setQuotedSelection] = useState<{ key: string; data: CheckoutQuoteResponse } | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const selectionKey = JSON.stringify([plan?.id, selectedCurrency, durationMonths]);
+  const quote = quotedSelection?.key === selectionKey ? quotedSelection.data : null;
   const [isLoading, setIsLoading] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
 
@@ -50,7 +55,7 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
   const [initiateError, setInitiateError] = useState<string | null>(null);
 
   const handleProceedToPayment = async () => {
-    if (!plan || !quote) return;
+    if (!plan || !quote || isInitiatingPayment) return;
     setIsInitiatingPayment(true);
     setInitiateError(null);
 
@@ -109,12 +114,16 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
 
   const fetchQuote = useCallback(async () => {
     if (!plan) return;
+    requestRef.current?.abort();
+    const request = new AbortController();
+    requestRef.current = request;
     setIsLoading(true);
-    setQuote(null);
+    setQuotedSelection(null);
     setQuoteError(null);
 
     try {
       const resp = await apiClient<CheckoutQuoteResponse>("/billing/checkout-quote", {
+        signal: request.signal,
         method: "POST",
         body: JSON.stringify({
           plan_id: plan.id,
@@ -122,25 +131,35 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
           duration_months: durationMonths,
         }),
       });
-      setQuote(resp);
+      if (request.signal.aborted) return;
+      if (resp?.months !== durationMonths || resp.currency?.toUpperCase() !== selectedCurrency.toUpperCase()
+          || !Number.isFinite(resp.total_amount)) {
+        throw new Error("The quote does not match your selection. Please retry.");
+      }
+      setQuotedSelection({ key: selectionKey, data: resp });
     } catch (err: unknown) {
-      setQuote(null);
+      if (request.signal.aborted) return;
       const msg = err instanceof Error ? err.message : "Failed to calculate checkout quote";
       setQuoteError(msg);
     } finally {
-      setIsLoading(false);
+      if (!request.signal.aborted) setIsLoading(false);
     }
-  }, [plan, selectedCurrency, durationMonths]);
+  }, [plan, selectedCurrency, durationMonths, selectionKey]);
 
   useEffect(() => {
     if (isOpen && plan) {
-      setQuote(null);
+      setQuotedSelection(null);
       setQuoteError(null);
       setInitiateError(null);
       fetchQuote();
     }
+    return () => requestRef.current?.abort();
   }, [isOpen, plan, fetchQuote]);
 
+  const closeQuote = () => {
+    if (!isInitiatingPayment) onClose();
+  };
+  const dialogRef = useModalFocus(isOpen, closeQuote);
   if (!isOpen || !plan) return null;
 
   const formatCurrency = (amount: number, curr: string) => {
@@ -155,11 +174,12 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Checkout quote" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
       <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-card shadow-2xl text-card-foreground p-6 space-y-6">
         {/* Close Button */}
         <button
-          onClick={onClose}
+          onClick={closeQuote}
+          disabled={isInitiatingPayment}
           className="absolute right-4 top-4 rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
         >
           <X className="h-5 w-5" />
@@ -170,10 +190,10 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
         <div>
           <div className="flex items-center gap-2">
             <Receipt className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-bold text-foreground">Transparent Checkout Quote</h2>
+            <h2 className="text-lg font-bold text-foreground">Review your payment</h2>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Itemized cost breakdown for <strong>{plan.name}</strong>. No hidden fees.
+            Check the price and fees for <strong>{plan.name}</strong>.
           </p>
         </div>
 
@@ -202,7 +222,7 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
           {/* Currency Dropdown */}
           <div className="space-y-1.5">
             <label htmlFor="checkout-currency-select" className="text-xs font-medium text-foreground">
-              Settlement Currency
+              Payment currency
             </label>
             <select
               id="checkout-currency-select"
@@ -225,7 +245,7 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-6 text-muted-foreground space-y-2">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <p className="text-xs font-medium">Calculating itemized quote...</p>
+              <p className="text-xs font-medium">Calculating your total…</p>
             </div>
           ) : quoteError ? (
             <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive flex items-center justify-between">
@@ -235,13 +255,13 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
           ) : quote ? (
             <div className="space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-                Itemized Cost Breakdown ({quote.months} {quote.months === 1 ? "Month" : "Months"})
+                Price breakdown ({quote.months} {quote.months === 1 ? "Month" : "Months"})
               </h3>
 
-              {/* Provider Base Price Line Item */}
+              {/* Signal provider fee Line Item */}
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground flex items-center gap-1.5">
-                  <span>Provider Base Price</span>
+                  <span>Signal provider fee</span>
                   <span className="text-[10px] text-muted-foreground/70">({quote.provider_name || "Provider"})</span>
                 </span>
                 <span className="font-mono font-medium text-foreground">
@@ -249,10 +269,10 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
                 </span>
               </div>
 
-              {/* Platform Service & Automation Fee Line Item (MUST BE VISIBLY SEPARATE AND CLEARLY LABELED) */}
+              {/* Tadex fee Line Item (MUST BE VISIBLY SEPARATE AND CLEARLY LABELED) */}
               <div className="flex items-center justify-between text-sm p-2.5 rounded-lg bg-primary/5 border border-primary/20">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-foreground">Platform Service & Automation Fee</span>
+                  <span className="font-semibold text-foreground">Tadex fee</span>
                   <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium">Tadex</span>
                 </div>
                 <span className="font-mono font-semibold text-primary">
@@ -261,7 +281,7 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
               </div>
 
               <div className="border-t border-border pt-3 flex items-center justify-between">
-                <span className="text-base font-bold text-foreground">Total Checkout Quote</span>
+                <span className="text-base font-bold text-foreground">Total to pay</span>
                 <span className="text-lg font-bold font-mono text-foreground">
                   {formatCurrency(quote.total_amount, quote.currency)}
                 </span>
@@ -278,8 +298,8 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
               <div className="space-y-1">
                 <span className="font-semibold block">
                   {initiateError.toLowerCase().includes("verify your email") || initiateError.toLowerCase().includes("email_verification_required")
-                    ? "Email Verification Required"
-                    : "Payment Initialization Failed"}
+                    ? "Verify your email to continue"
+                    : "Couldn’t open checkout"}
                 </span>
                 <span className="text-destructive/90 leading-relaxed block">{initiateError}</span>
               </div>
@@ -294,15 +314,15 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
             {isInitiatingPayment ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Initiating Payment...
+                Opening checkout…
               </>
             ) : (
-              "Proceed to Payment"
+              "Continue to payment"
             )}
           </Button>
           <p className="text-[11px] text-center text-muted-foreground flex items-center justify-center gap-1">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-            Tadex never holds your funds. Payment processed via secure hosted checkout.
+            You’ll finish paying on the payment provider’s website.
           </p>
         </div>
       </div>

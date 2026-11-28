@@ -81,7 +81,7 @@ function failWith(message: string) {
 
 async function renderPage() {
   render(<DashboardOverviewPage />);
-  expect(await screen.findByText("Overview & Readiness")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
 }
 
 describe("Phase 3 — operational signal separation & KPI state correctness", () => {
@@ -97,10 +97,10 @@ describe("Phase 3 — operational signal separation & KPI state correctness", ()
     await renderPage();
 
     expect(screen.getByTestId("kpi-active-positions")).toHaveTextContent("0Open");
-    expect(screen.getByText("Zero open market exposure")).toBeInTheDocument();
+    expect(screen.getByTestId("positions-empty-state")).toHaveTextContent("No open positions");
     expect(screen.getByTestId("banner-positions-feed")).toHaveAttribute("data-feed-state", "ok");
     expect(screen.queryByTestId("positions-error-state")).not.toBeInTheDocument();
-    expect(screen.getByText("No active positions")).toBeInTheDocument();
+    expect(screen.getAllByText("No open positions")[0]).toBeInTheDocument();
   });
 
   it("renders $0.00 PnL for a successful empty positions response", async () => {
@@ -110,7 +110,7 @@ describe("Phase 3 — operational signal separation & KPI state correctness", ()
     const pnl = screen.getByTestId("kpi-unrealized-pnl");
     expect(pnl).toHaveTextContent("$0.00");
     expect(pnl.textContent).not.toMatch(/[+-]/);
-    expect(screen.getByText("Zero floating risk (no positions)")).toBeInTheDocument();
+    expect(screen.getAllByText("No open positions")[0]).toBeInTheDocument();
   });
 
   it("renders $0.00 PnL when valid open positions sum to exactly zero", async () => {
@@ -123,7 +123,7 @@ describe("Phase 3 — operational signal separation & KPI state correctness", ()
     const pnl = screen.getByTestId("kpi-unrealized-pnl");
     expect(pnl).toHaveTextContent("$0.00");
     expect(pnl.textContent).not.toMatch(/[+-]/);
-    expect(screen.getByText("Aggregated open position PnL")).toBeInTheDocument();
+    expect(screen.getByText("Profit or loss before positions close (unrealized P&L)")).toBeInTheDocument();
   });
 
   // ---------------------------------------------------------------------------
@@ -146,7 +146,7 @@ describe("Phase 3 — operational signal separation & KPI state correctness", ()
     const pnl = screen.getByTestId("kpi-unrealized-pnl");
     expect(pnl).toHaveTextContent("—");
     expect(pnl).not.toHaveTextContent("$");
-    expect(screen.getByText("PnL telemetry unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Profit and loss unavailable")).toBeInTheDocument();
   });
 
   it("treats a malformed (non-array) positions payload as a feed error, not zero", async () => {
@@ -163,7 +163,7 @@ describe("Phase 3 — operational signal separation & KPI state correctness", ()
   // ---------------------------------------------------------------------------
   // Signal independence
   // ---------------------------------------------------------------------------
-  it("keeps 'Exchange Connected' with recent communication when the positions query fails", async () => {
+  it("keeps 'Exchange connected' with recent communication when the positions query fails", async () => {
     mockApi({
       "/keys": activeKey(new Date(Date.now() - 1 * MINUTE).toISOString()),
       "/trading/positions": failWith("Upstream timeout on Bybit position feed"),
@@ -172,17 +172,17 @@ describe("Phase 3 — operational signal separation & KPI state correctness", ()
 
     const banner = screen.getByTestId("operational-status-banner");
     expect(banner).toHaveAttribute("data-mode", "optimal");
-    expect(screen.getByText("Exchange Connected")).toBeInTheDocument();
-    expect(screen.queryByText("Connection Idle")).not.toBeInTheDocument();
+    expect(screen.getByText("Exchange connected")).toBeInTheDocument();
+    expect(screen.queryByText("Connection needs a check")).not.toBeInTheDocument();
 
     // Positions-feed degradation shown independently
     expect(screen.getByTestId("banner-positions-feed")).toHaveAttribute("data-feed-state", "error");
-    expect(screen.getByText("POSITIONS FEED UNAVAILABLE")).toBeInTheDocument();
+    expect(screen.getByText("Couldn’t load positions")).toBeInTheDocument();
     expect(screen.getByTestId("positions-error-state")).toBeInTheDocument();
     expect(screen.getByTestId("kpi-unrealized-pnl")).toHaveTextContent("—");
   });
 
-  it("reports 'Connection Idle' for stale communication even when the positions query succeeds", async () => {
+  it("reports 'Connection needs a check' for stale communication even when the positions query succeeds", async () => {
     mockApi({
       "/keys": activeKey(new Date(Date.now() - 40 * MINUTE).toISOString()),
       "/trading/positions": [position(42.1)],
@@ -191,7 +191,7 @@ describe("Phase 3 — operational signal separation & KPI state correctness", ()
 
     const banner = screen.getByTestId("operational-status-banner");
     expect(banner).toHaveAttribute("data-mode", "degraded");
-    expect(screen.getByText("Connection Idle")).toBeInTheDocument();
+    expect(screen.getByText("Connection needs a check")).toBeInTheDocument();
 
     // Positions feed itself is healthy and its data is still shown
     expect(screen.getByTestId("banner-positions-feed")).toHaveAttribute("data-feed-state", "ok");
@@ -209,12 +209,12 @@ describe("Phase 3 — operational signal separation & KPI state correctness", ()
     expect(screen.getByTestId("operational-status-banner")).toHaveAttribute("data-mode", expected);
   });
 
-  it("reports 'Connection Idle' when an active key has never communicated (last_used_at null)", async () => {
+  it("reports 'Connection needs a check' when an active key has never communicated (last_used_at null)", async () => {
     mockApi({ "/keys": activeKey(null) });
     await renderPage();
 
     expect(screen.getByTestId("operational-status-banner")).toHaveAttribute("data-mode", "degraded");
-    expect(screen.getByText("Connection Idle")).toBeInTheDocument();
+    expect(screen.getByText("Connection needs a check")).toBeInTheDocument();
   });
 
   it("shows positions feed as standby (not OK) when no exchange key is connected", async () => {

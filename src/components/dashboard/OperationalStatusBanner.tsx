@@ -11,7 +11,8 @@ export type OperationalMode =
   | "optimal"
   | "degraded"
   | "disconnected"
-  | "maintenance";
+  | "maintenance"
+  | "unknown";
 
 export interface OperationalStatusBannerProps {
   mode: OperationalMode;
@@ -41,33 +42,40 @@ const modeConfig: Record<
 > = {
   optimal: {
     badgeVariant: "fresh",
-    label: "Exchange Connected",
+    label: "Exchange connected",
     description:
-      "Recent authenticated exchange API communication verified within 15 minutes.",
+      "Your exchange responded to Tadex recently.",
     borderClass: "border-status-success/30",
     accentGlow: "bg-status-success/5",
   },
   degraded: {
     badgeVariant: "degraded",
-    label: "Connection Idle",
+    label: "Connection needs a check",
     description:
-      "No authenticated exchange communication recorded in the last 15 minutes.",
+      "Tadex hasn’t heard from your exchange recently.",
     borderClass: "border-status-warning/30",
     accentGlow: "bg-status-warning/5",
   },
   disconnected: {
     badgeVariant: "disconnected",
-    label: "Exchange Disconnected",
+    label: "Exchange not connected",
     description:
-      "No active exchange API key connected. Connect a trade-only Bybit key to configure exchange communication.",
+      "Connect Bybit to see your positions.",
     borderClass: "border-surface-elevated",
     accentGlow: "bg-surface-subtle/40",
   },
+  unknown: {
+    badgeVariant: "degraded",
+    label: "Couldn’t check your exchange account",
+    description: "Try refreshing Overview to check your connection again.",
+    borderClass: "border-status-warning/30",
+    accentGlow: "bg-status-warning/5",
+  },
   maintenance: {
     badgeVariant: "danger",
-    label: "Platform Maintenance",
+    label: "Scheduled maintenance",
     description:
-      "Explicit scheduled maintenance signal returned by API. Trade executions temporarily halted upstream.",
+      "Tadex has paused automated trading for maintenance.",
     borderClass: "border-status-danger/30",
     accentGlow: "bg-status-danger/5",
   },
@@ -107,8 +115,8 @@ export default function OperationalStatusBanner({
 
   const config = modeConfig[mode];
   const formattedExchange = exchangeName
-    ? `${exchangeName.toUpperCase()} ${networkName || "Mainnet"}`
-    : "Not Connected";
+    ? `${exchangeName.toLowerCase() === "bybit" ? "Bybit" : exchangeName}${networkName === "Testnet" ? " · Test mode" : ""}`
+    : "Not connected";
 
   // Positions feed is only meaningful with a configured key outside maintenance.
   const feedApplicable = mode !== "disconnected" && mode !== "maintenance";
@@ -121,10 +129,10 @@ export default function OperationalStatusBanner({
     : "standby";
   const feedLabel =
     feedState === "ok"
-      ? "POSITIONS FEED OK"
+      ? "Positions available"
       : feedState === "error"
-      ? "POSITIONS FEED UNAVAILABLE"
-      : "POSITIONS FEED STANDBY";
+      ? "Couldn’t load positions"
+      : "Waiting for positions";
 
   return (
     <div
@@ -145,13 +153,9 @@ export default function OperationalStatusBanner({
               variant={config.badgeVariant}
               data-testid="operational-mode-badge"
               size="default"
-              pulse={mode === "optimal"}
             >
               {config.label}
             </StatusBadge>
-            <span className="font-mono text-xs uppercase tracking-wider text-text-muted">
-              PLATFORM STATUS
-            </span>
           </div>
 
           <p className="body-sm text-text-secondary leading-relaxed">
@@ -162,39 +166,39 @@ export default function OperationalStatusBanner({
         {/* Right: Key Telemetry Summary or Action Trigger */}
         <div className="flex flex-wrap items-center gap-3 pt-2 lg:pt-0">
           {mode === "disconnected" && (
-            <Link href="/dashboard/keys">
-              <Button
-                variant="default"
+            <Button asChild
+                variant="link"
                 size="sm"
                 className="gap-2 shadow-xs"
                 data-testid="banner-connect-key-btn"
               >
+              <Link href="/dashboard/keys">
                 <KeyRound className="h-4 w-4" />
-                <span>Connect Key</span>
+                <span>Connect Bybit</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           )}
 
           {mode === "maintenance" && (
             <div className="inline-flex items-center gap-2 rounded-xl border border-status-danger/30 bg-status-danger/10 px-3.5 py-2 text-xs font-medium text-status-danger">
               <ShieldAlert className="h-4 w-4 shrink-0" />
-              <span>Maintenance Mode Active</span>
+              <span>Automated trading paused</span>
             </div>
           )}
 
           {mode !== "disconnected" && mode !== "maintenance" && (
-            <Link href="/dashboard/trading">
-              <Button
+            <Button asChild
                 variant="outline"
                 size="sm"
                 className="gap-1.5"
                 data-testid="banner-trading-btn"
               >
-                <span>Trading Workspace</span>
+              <Link href="/dashboard/trading">
+                <span>View trading</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           )}
         </div>
       </div>
@@ -217,7 +221,7 @@ export default function OperationalStatusBanner({
             data-testid="banner-provider-telemetry"
             className="font-medium text-text-primary"
           >
-            {providerName || "None Configured"}
+            {providerName || "No provider selected"}
           </span>
         </div>
 

@@ -72,12 +72,12 @@ export default function PortfolioKpiGrid({
         className
       )}
     >
-      {/* KPI 1: Active Positions */}
+      {/* KPI 1: Open positions */}
       <Card className="relative overflow-hidden bg-surface-primary border-surface-elevated hover:border-surface-subtle transition-colors">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <span className="caption-3 font-medium uppercase tracking-wider text-text-muted">
-              Active Positions
+              Open positions
             </span>
             <LineChart className="h-4 w-4 text-brand-accent" />
           </div>
@@ -129,18 +129,18 @@ export default function PortfolioKpiGrid({
               : positionsStatus === "error"
               ? "Position feed query failed"
               : positionsStatus === "empty" || positionsCount === 0
-              ? "Zero open market exposure"
-              : "Live positions managed on Bybit"}
+              ? "No open positions"
+              : "Positions on your connected exchange"}
           </p>
         </CardContent>
       </Card>
 
-      {/* KPI 2: Net Unrealized PnL */}
+      {/* KPI 2: Open profit and loss */}
       <Card className="relative overflow-hidden bg-surface-primary border-surface-elevated hover:border-surface-subtle transition-colors">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <span className="caption-3 font-medium uppercase tracking-wider text-text-muted">
-              Net Unrealized PnL
+              Open profit and loss
             </span>
             <TrendingUp className="h-4 w-4 text-brand-accent" />
           </div>
@@ -178,12 +178,12 @@ export default function PortfolioKpiGrid({
         <CardContent className="pt-0">
           <p className="caption-4 text-text-muted">
             {!isExchangeConnected
-              ? "Awaiting key connection"
+              ? "Connect your exchange to see this"
               : pnlStatus === "error" || netUnrealizedPnl === null
-              ? "PnL telemetry unavailable"
+              ? "Profit and loss unavailable"
               : pnlStatus === "empty" || (positionsCount === 0 && netUnrealizedPnl === 0)
-              ? "Zero floating risk (no positions)"
-              : "Aggregated open position PnL"}
+              ? "No open positions"
+              : "Profit or loss before positions close (unrealized P&L)"}
           </p>
         </CardContent>
       </Card>
@@ -211,7 +211,7 @@ export default function PortfolioKpiGrid({
                   —
                 </span>
                 <span
-                  title="Exchange balance feed is unavailable in the current API version."
+                  title="Exchange balance is currently unavailable."
                   className="rounded-full border border-surface-elevated bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-text-muted"
                 >
                   Unavailable
@@ -224,7 +224,7 @@ export default function PortfolioKpiGrid({
           <p className="caption-4 text-text-muted">
             {!isExchangeConnected
               ? "Key required for account telemetry"
-              : "Feed not exposed in current API contract"}
+              : "Balance is currently unavailable"}
           </p>
         </CardContent>
       </Card>
@@ -266,7 +266,7 @@ export default function PortfolioKpiGrid({
         <CardContent className="pt-0">
           <p className="caption-4 text-text-muted">
             {!isExchangeConnected
-              ? "Awaiting key connection"
+              ? "Connect your exchange to see this"
               : ordersStatus === "error" || filledOrdersCount === null
               ? "Orders telemetry unavailable"
               : "Cumulative filled orders in trade history"}

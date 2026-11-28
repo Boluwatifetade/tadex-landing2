@@ -75,6 +75,7 @@ export default function DashboardMobileNav({
           type="button"
           onClick={onOpenDrawer}
           aria-expanded={isDrawerOpen}
+          aria-controls="dashboard-mobile-menu"
           aria-label="Open more navigation options"
           className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 caption-5 transition-colors ${
             isDrawerOpen

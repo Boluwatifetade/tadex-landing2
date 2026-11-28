@@ -56,14 +56,14 @@ describe("Checkout Result Route (/dashboard/billing/checkout/result)", () => {
 
     render(<CheckoutResultPage />);
 
-    // Assert transition to Payment Successful!
-    expect(await screen.findByText("Payment Successful!")).toBeInTheDocument();
-    expect(screen.getByText(/Your account entitlement is active/)).toBeInTheDocument();
+    // Assert transition to Payment confirmed
+    expect(await screen.findByText("Payment confirmed")).toBeInTheDocument();
+    expect(screen.getByText(/Go to Billing to see whether your plan is active/)).toBeInTheDocument();
     expect(screen.getByText("tdx_txn_success_100")).toBeInTheDocument();
     expect(screen.getByText("₦15,000.00")).toBeInTheDocument();
 
     // Verify button to navigate back to dashboard
-    expect(screen.getByRole("button", { name: /go to dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /view your plan/i })).toBeInTheDocument();
 
     // Verify subscription was refetched
     await waitFor(() => {
@@ -93,7 +93,7 @@ describe("Checkout Result Route (/dashboard/billing/checkout/result)", () => {
 
     render(<CheckoutResultPage />);
 
-    expect(await screen.findByText("Payment Successful!")).toBeInTheDocument();
+    expect(await screen.findByText("Payment confirmed")).toBeInTheDocument();
     expect(screen.getByText("tdx_flw_kes_200")).toBeInTheDocument();
     expect(screen.getByText("KSh 2,600.00")).toBeInTheDocument();
   });
@@ -123,7 +123,7 @@ describe("Checkout Result Route (/dashboard/billing/checkout/result)", () => {
 
     render(<CheckoutResultPage />);
 
-    expect(await screen.findByText("Payment Successful!")).toBeInTheDocument();
+    expect(await screen.findByText("Payment confirmed")).toBeInTheDocument();
     expect(screen.getByText("tdx_recovered_999")).toBeInTheDocument();
   });
 
@@ -148,8 +148,8 @@ describe("Checkout Result Route (/dashboard/billing/checkout/result)", () => {
 
     render(<CheckoutResultPage />);
 
-    expect(await screen.findByText("Payment Failed")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /return to plans & billing/i })).toBeInTheDocument();
+    expect(await screen.findByText("Payment failed")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /back to billing/i })).toBeInTheDocument();
   });
 
   it("displays cancelled state when user cancelled checkout at gateway", async () => {
@@ -157,8 +157,8 @@ describe("Checkout Result Route (/dashboard/billing/checkout/result)", () => {
 
     render(<CheckoutResultPage />);
 
-    expect(await screen.findByText("Payment Cancelled")).toBeInTheDocument();
-    expect(screen.getByText(/Payment was cancelled by the user/)).toBeInTheDocument();
+    expect(await screen.findByText("Checkout closed")).toBeInTheDocument();
+    expect(screen.getByText(/Checkout was closed/)).toBeInTheDocument();
   });
 
   it("displays timeout state when transaction remains pending after polling limit", async () => {
@@ -192,14 +192,14 @@ describe("Checkout Result Route (/dashboard/billing/checkout/result)", () => {
 
     vi.useRealTimers();
 
-    expect(await screen.findByText("Payment Pending Confirmation")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /re-check status/i })).toBeInTheDocument();
+    expect(await screen.findByText("Payment pending")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /check payment status/i })).toBeInTheDocument();
   });
 
   it("displays invalid reference state when no reference parameter exists", async () => {
     render(<CheckoutResultPage />);
 
-    expect(await screen.findByText("Unknown Transaction")).toBeInTheDocument();
-    expect(screen.getByText("No valid payment transaction reference found.")).toBeInTheDocument();
+    expect(await screen.findByText("Payment reference missing")).toBeInTheDocument();
+    expect(screen.getByText("We couldn’t find a payment to check.")).toBeInTheDocument();
   });
 });

@@ -109,7 +109,7 @@ export default function PricingGrid() {
         <div>
           <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Zap className="h-5 w-5 text-primary" />
-            Signal Execution Plans & Pricing
+            Compare plans
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
             Transparent pricing with multi-currency support and itemized quotes.

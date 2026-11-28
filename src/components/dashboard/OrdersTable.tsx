@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { DashboardSkeleton } from "./DashboardSkeleton";
+import { formatTradePrice } from "@/lib/dashboard-format";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Loader2, RefreshCw, Clock, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { RefreshCw, Clock, CheckCircle, XCircle, AlertCircle } from "lucide-react";
 
 export interface OrderOut {
   id: string;
@@ -27,34 +29,41 @@ interface OrdersTableProps {
 export default function OrdersTable({ onSyncSuccess, onSyncError }: OrdersTableProps = {}) {
   const [orders, setOrders] = useState<OrderOut[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const requestRef = useRef<AbortController | null>(null);
+  const [fetchError, setFetchError] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const fetchOrders = useCallback(async () => {
+    requestRef.current?.abort();
+    const request = new AbortController();
+    requestRef.current = request;
     setIsLoading(true);
-    setFetchError(null);
+    setFetchError(false);
     try {
       const query = statusFilter !== "all" ? `?status=${encodeURIComponent(statusFilter)}` : "";
-      const data = await apiClient<OrderOut[]>(`/trading/orders${query}`);
-      setOrders(Array.isArray(data) ? data : []);
+      const data = await apiClient<OrderOut[]>(`/trading/orders${query}`, { signal: request.signal });
+      if (request.signal.aborted) return;
+      if (!Array.isArray(data)) throw new Error("Invalid orders response");
+      setOrders(data);
+      setHasLoaded(true);
+      setCheckedAt(new Date());
       onSyncSuccess?.();
     } catch (err: unknown) {
+      if (request.signal.aborted) return;
       const msg = err instanceof Error ? err.message : "Failed to load orders";
-      setFetchError(msg);
+      setFetchError(true);
       onSyncError?.(err instanceof Error ? err : new Error(msg));
     } finally {
-      setIsLoading(false);
+      if (!request.signal.aborted) setIsLoading(false);
     }
   }, [statusFilter, onSyncSuccess, onSyncError]);
 
   useEffect(() => {
     fetchOrders();
+    return () => requestRef.current?.abort();
   }, [fetchOrders]);
-
-  const formatPrice = (val?: number | null) => {
-    if (val === undefined || val === null) return "-";
-    return `$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-  };
 
   const formatDate = (dateStr?: string | null) => {
     if (!dateStr) return "Recent";
@@ -117,8 +126,8 @@ export default function OrdersTable({ onSyncSuccess, onSyncError }: OrdersTableP
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <CardTitle className="text-base font-semibold">Order History</CardTitle>
-            <CardDescription>Submitted automated orders and execution logs.</CardDescription>
+            <CardTitle className="text-base font-semibold">Order history</CardTitle>
+            <CardDescription>See orders and whether they went through.</CardDescription>
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
@@ -141,6 +150,8 @@ export default function OrdersTable({ onSyncSuccess, onSyncError }: OrdersTableP
               {filterOptions.map((opt) => (
                 <button
                   key={opt.value}
+                  type="button"
+                  aria-pressed={statusFilter === opt.value}
                   onClick={() => setStatusFilter(opt.value)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     statusFilter === opt.value
@@ -166,15 +177,23 @@ export default function OrdersTable({ onSyncSuccess, onSyncError }: OrdersTableP
         </div>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-10 text-muted-foreground space-y-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm font-medium">Loading order history...</p>
+        {hasLoaded && isLoading && <p role="status" className="mb-3 text-xs text-muted-foreground">Updating orders…</p>}
+        {hasLoaded && fetchError && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-status-warning">
+            <p role="status">
+              Couldn’t refresh orders.{checkedAt && (
+                <> Last checked at <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>.</>
+              )}
+            </p>
+            <Button variant="outline" size="sm" onClick={fetchOrders}>Try again</Button>
           </div>
-        ) : fetchError ? (
+        )}
+        {!hasLoaded && isLoading ? (
+          <DashboardSkeleton label="Loading order history..." />
+        ) : !hasLoaded && fetchError ? (
           <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive flex items-center justify-between">
-            <span>{fetchError}</span>
-            <Button variant="outline" size="sm" onClick={fetchOrders}>Retry</Button>
+            <span>Couldn’t load orders.</span>
+            <Button variant="outline" size="sm" onClick={fetchOrders}>Try again</Button>
           </div>
         ) : orders.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground space-y-2">
@@ -206,7 +225,7 @@ export default function OrdersTable({ onSyncSuccess, onSyncError }: OrdersTableP
                     <div className="grid grid-cols-2 gap-2 rounded-md bg-muted/30 p-2.5 font-mono text-xs">
                       <div>
                         <span className="text-[10px] text-muted-foreground block uppercase font-sans">Size / Price</span>
-                        <span className="text-foreground font-semibold">{ord.size} @ {formatPrice(ord.price)}</span>
+                        <span className="text-foreground font-semibold">{ord.size} @ {formatTradePrice(ord.price)}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block uppercase font-sans">Time</span>
@@ -214,11 +233,11 @@ export default function OrdersTable({ onSyncSuccess, onSyncError }: OrdersTableP
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block uppercase font-sans">Stop Loss</span>
-                        <span className="text-muted-foreground">{formatPrice(ord.stop_loss)}</span>
+                        <span className="text-muted-foreground">{formatTradePrice(ord.stop_loss)}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block uppercase font-sans">Take Profit</span>
-                        <span className="text-muted-foreground">{formatPrice(ord.take_profit)}</span>
+                        <span className="text-muted-foreground">{formatTradePrice(ord.take_profit)}</span>
                       </div>
                     </div>
                   </div>
@@ -258,11 +277,11 @@ export default function OrdersTable({ onSyncSuccess, onSyncError }: OrdersTableP
                         </td>
                         <td className="py-3 px-2 text-xs font-medium text-foreground">{ord.order_type || "Market"}</td>
                         <td className="py-3 px-2 font-mono text-foreground">{ord.size}</td>
-                        <td className="py-3 px-2 font-mono text-foreground">{formatPrice(ord.price)}</td>
+                        <td className="py-3 px-2 font-mono text-foreground">{formatTradePrice(ord.price)}</td>
                         <td className="py-3 px-2">{renderStatusBadge(ord.status)}</td>
                         <td className="py-3 px-2 text-xs text-muted-foreground font-mono">
-                          <div>SL: {formatPrice(ord.stop_loss)}</div>
-                          <div>TP: {formatPrice(ord.take_profit)}</div>
+                          <div>SL: {formatTradePrice(ord.stop_loss)}</div>
+                          <div>TP: {formatTradePrice(ord.take_profit)}</div>
                         </td>
                       </tr>
                     );
