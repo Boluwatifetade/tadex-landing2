@@ -1,7 +1,7 @@
 'use client';
 
+import Image from 'next/image';
 import {
-  CheckCircleIcon,
   ShieldCheckIcon,
   ClockIcon,
 } from '@/components/ui/PhosphorIcons';
@@ -15,11 +15,16 @@ export default function ExchangeTrustStrip() {
       <div className="bg-surface-primary border border-surface-elevated rounded-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
         {/* Column 1: Bybit Integration */}
         <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-brand-accentSubtle border border-brand-accent/30 flex items-center justify-center text-brand-accent flex-shrink-0">
-            <CheckCircleIcon size={22} />
-          </div>
+          <Image
+            src="/brands/bybit-dark.svg"
+            alt=""
+            width={347}
+            height={120}
+            unoptimized
+            className="mt-1 h-auto w-16 shrink-0"
+          />
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="title-2 text-content-primary">Bybit Integration</h3>
               <span className="caption-3 px-2 py-0.5 rounded bg-brand-accentSubtle text-brand-accent border border-brand-accent/40 font-mono">
                 AVAILABLE
@@ -37,7 +42,7 @@ export default function ExchangeTrustStrip() {
             <ClockIcon size={22} />
           </div>
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="title-2 text-content-primary">Binance & OKX</h3>
               <span className="caption-3 px-2 py-0.5 rounded bg-surface-subtle text-content-tertiary border border-surface-elevated font-mono">
                 PLANNED

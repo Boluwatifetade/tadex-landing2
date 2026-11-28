@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { apiClient } from "@/lib/api-client";
+import { checkoutDestination } from "@/lib/navigation-safety";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Loader2, X, ShieldCheck, HelpCircle, Receipt, AlertTriangle } from "lucide-react";
@@ -66,27 +67,28 @@ export default function CheckoutQuoteModal({ plan, isOpen, onClose }: CheckoutQu
         }),
       });
 
-      if (res?.authorization_url) {
-        if (typeof window !== "undefined" && res?.reference) {
-          try {
-            sessionStorage.setItem(
-              "tadex_pending_checkout_ref",
-              JSON.stringify({
-                reference: res.reference,
-                plan_id: plan.id,
-                plan_name: plan.name,
-                currency: selectedCurrency,
-                initiated_at: new Date().toISOString(),
-              })
-            );
-          } catch {
-            // Non-blocking
-          }
-        }
-        window.location.href = res.authorization_url;
-      } else {
-        throw new Error("No payment authorization URL returned.");
+      const destination = checkoutDestination(res?.authorization_url);
+      if (!destination) {
+        throw new Error("The payment provider returned an invalid checkout link. Please try again.");
       }
+
+      if (typeof window !== "undefined" && res?.reference) {
+        try {
+          sessionStorage.setItem(
+            "tadex_pending_checkout_ref",
+            JSON.stringify({
+              reference: res.reference,
+              plan_id: plan.id,
+              plan_name: plan.name,
+              currency: selectedCurrency,
+              initiated_at: new Date().toISOString(),
+            })
+          );
+        } catch {
+          // Non-blocking
+        }
+      }
+      window.location.href = destination;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to initiate payment process";
       setInitiateError(msg);

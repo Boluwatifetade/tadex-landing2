@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Hero from "@/components/Hero";
 import TaglineReveal from "@/components/TaglineReveal";
@@ -9,97 +9,49 @@ import Pricing from "@/components/Pricing";
 import FAQ from "@/components/FAQ";
 import FinalCTA from "@/components/FinalCTA";
 import Footer from "@/components/Footer";
-import WaitlistModal from "@/components/WaitlistModal";
-import PlanWaitlistModal from "@/components/PlanWaitlistModal";
 import Home from "@/app/page";
 
 describe("Landing Page Revamp (ai-design-skills)", () => {
-  it("renders Hero with truthful headline, CTAs, Bybit scope, and authentic simulated execution UI preview", () => {
+  it("links to the demo and switches between submitted and skipped orders", () => {
     render(<Hero />);
-
-    const heading = screen.getByRole("heading", {
-      level: 1,
-      name: /Automate Your Trading Signals\.\s+Execute Without Manual Delay\./i,
-    });
-    expect(heading).toBeInTheDocument();
-    expect(heading.className).toContain("hero-heading-gradient");
-    expect(heading.className).toContain("max-w-[680px]");
-
-    expect(
-      screen.getByText(/Connect your Telegram trading communities to your Bybit account/i)
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByRole("button", { name: /Start Free\. No Credit Card\./i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Includes 12 automated trades each month on Free/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Explore Product Demo/i })
-    ).toBeInTheDocument();
-
-    // Truthful trust line & pill
-    expect(
-      screen.getByText("Bybit API Integration Tested · Non-Custodial")
-    ).toBeInTheDocument();
-    expect(screen.getByText("Bybit API integration tested")).toBeInTheDocument();
-    expect(screen.getByText("Non-custodial (trade-only API)")).toBeInTheDocument();
-    expect(screen.getByText("Zero credit card required")).toBeInTheDocument();
-
-    // Must NOT contain fabricated statistics or latency
-    expect(screen.queryByText(/99\.9% uptime/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/2,000\+ users/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/14ms/i)).not.toBeInTheDocument();
-
-    // Authentic Web UI execution preview assertions
-    expect(screen.getByText("SIMULATED EXECUTION PREVIEW")).toBeInTheDocument();
-    expect(screen.getByText("Tadex Execution Engine")).toBeInTheDocument();
-    expect(screen.getByText("BYBIT MAINNET")).toBeInTheDocument();
-    expect(screen.getByText("Key: demo_preview_key")).toBeInTheDocument();
-    expect(screen.getByText("Trade-Only Scope")).toBeInTheDocument();
-    expect(screen.getByText("SIMULATED FILL @ $75,002.00")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Sample illustrative workflow · Real execution subject to Bybit account balance and market liquidity/i
-      )
-    ).toBeInTheDocument();
-
-    // Tab switching test
-    const ethTab = screen.getByRole("tab", { name: "ETH/USDT" });
-    fireEvent.click(ethTab);
-    expect(screen.getByText("SIMULATED FILL @ $2,450.50")).toBeInTheDocument();
-    expect(screen.getByText("Market Buy 0.2140 ETHUSDT")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Automate Telegram signals on Bybit");
+    expect(screen.getByRole("link", { name: "Start free" })).toHaveAttribute("href", "/register");
+    expect(screen.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "#product-demo");
+    expect(screen.getByRole("region", { name: "From signal to order" })).toHaveAttribute("id", "product-demo");
+    expect(screen.getByText("Market buy submitted to Bybit")).toBeInTheDocument();
+    const skipped = screen.getByRole("button", { name: "Order skipped" });
+    fireEvent.click(skipped);
+    expect(skipped).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("No order sent to Bybit")).toBeInTheDocument();
   });
 
   it("renders mandatory B11 TaglineReveal section with word-by-word spans", () => {
     render(<TaglineReveal />);
 
-    expect(screen.getAllByText("Every", { selector: "span" })).toHaveLength(2);
-    expect(screen.getByText("milliseconds.")).toBeInTheDocument();
-    expect(screen.getByText("exchange.")).toBeInTheDocument();
+    expect(screen.getByText("signal", { selector: "span" })).toBeInTheDocument();
+    expect(screen.queryByText("milliseconds.")).not.toBeInTheDocument();
+    expect(screen.getByText("next.")).toBeInTheDocument();
   });
 
   it("renders WhatTadexDoes with 3 benefit cards and Bybit-disciplined claims", () => {
     render(<WhatTadexDoes />);
 
     expect(screen.getByText("What You Get With Tadex")).toBeInTheDocument();
-    expect(screen.getByText("Never Miss a Trade")).toBeInTheDocument();
-    expect(screen.getByText("Remove Human Error")).toBeInTheDocument();
-    expect(screen.getByText("Run a Disciplined Operation")).toBeInTheDocument();
+    expect(screen.getByText("Automate signal intake")).toBeInTheDocument();
+    expect(screen.getByText("Apply your trading rules")).toBeInTheDocument();
+    expect(screen.getByText("Review execution history")).toBeInTheDocument();
     expect(screen.getByText("Disciplined Execution")).toBeInTheDocument();
     expect(screen.queryByText(/Multi Exchange/i)).not.toBeInTheDocument();
   });
 
-  it("renders HowItWorks with 4 simple steps and CTA", () => {
+  it("renders HowItWorks with 3 setup steps and CTA", () => {
     render(<HowItWorks />);
 
-    expect(screen.getByText("Set Up in Minutes, Not Days")).toBeInTheDocument();
-    expect(screen.getByText("Create Your Account")).toBeInTheDocument();
-    expect(screen.getByText("Connect Your Accounts")).toBeInTheDocument();
+    expect(screen.getByText("How Tadex works")).toBeInTheDocument();
+    expect(screen.getByText("Connect Bybit and Telegram")).toBeInTheDocument();
     expect(screen.getByText("Set Your Rules")).toBeInTheDocument();
-    expect(screen.getByText("Let Tadex Handle the Rest")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Start Free/i })).toBeInTheDocument();
+    expect(screen.getByText("Review execution")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View pricing/i })).toBeInTheDocument();
   });
 
   it("renders WhoThisIsFor with 3 user profiles, no prop firm claims, and no banned filler words", () => {
@@ -114,8 +66,7 @@ describe("Landing Page Revamp (ai-design-skills)", () => {
   });
 
   it("renders Pricing in Naira with 2 trader plans, direct register CTAs, and truthful security strip", () => {
-    const onPlanSelect = vi.fn();
-    render(<Pricing onPlanSelect={onPlanSelect} />);
+    render(<Pricing />);
 
     expect(screen.getByText("Simple, Transparent Pricing")).toBeInTheDocument();
 
@@ -125,8 +76,7 @@ describe("Landing Page Revamp (ai-design-skills)", () => {
 
     // Tadex Premium
     expect(screen.getByText("₦5,000")).toBeInTheDocument();
-    expect(screen.getByText("₦10,000")).toBeInTheDocument();
-    expect(screen.getByText("Most Popular")).toBeInTheDocument();
+    expect(screen.queryByText("Most Popular")).not.toBeInTheDocument();
 
     // Must NOT contain Card 3 (moved to ProviderBridgeBanner)
     expect(screen.queryByText(/Turn Your Signals Into a Business/i)).not.toBeInTheDocument();
@@ -145,11 +95,10 @@ describe("Landing Page Revamp (ai-design-skills)", () => {
     // Explainer
     expect(screen.getByText("How Tadex Pricing Works")).toBeInTheDocument();
 
-    // Primary CTA buttons link directly to /register
-    const startFreeButtons = screen.getAllByRole("button", { name: "Start Free. No Credit Card." });
-    expect(startFreeButtons.length).toBe(2);
-    fireEvent.click(startFreeButtons[1]);
-    expect(onPlanSelect).toHaveBeenCalledWith("premium");
+    expect(screen.getByText("Planned Premium features")).toBeInTheDocument();
+    for (const link of screen.getAllByRole("link", { name: "Start free" })) {
+      expect(link).toHaveAttribute("href", "/register");
+    }
   });
 
   it("renders FAQ with 7 questions, JSON-LD schema, and toggles answers", () => {
@@ -159,7 +108,7 @@ describe("Landing Page Revamp (ai-design-skills)", () => {
     expect(screen.getByText("Do I need to install anything?")).toBeInTheDocument();
     expect(screen.getByText("Is it really free to start?")).toBeInTheDocument();
     expect(screen.getByText("Which exchanges work with Tadex?")).toBeInTheDocument();
-    expect(screen.getByText("Is my money safe? What about my API keys?")).toBeInTheDocument();
+    expect(screen.getByText("Where are my funds and how are my API keys protected?")).toBeInTheDocument();
     expect(screen.getByText("I’m new to trading. Is this suitable for beginners?")).toBeInTheDocument();
     expect(screen.getByText("Can I cancel anytime?")).toBeInTheDocument();
     expect(screen.getByText("Does Tadex give trading advice or signals?")).toBeInTheDocument();
@@ -187,7 +136,7 @@ describe("Landing Page Revamp (ai-design-skills)", () => {
       screen.getByText("Ready to Stop Copying Trades Manually?")
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Start Free\. No Credit Card\./i })
+      screen.getByRole("link", { name: "Start free" })
     ).toBeInTheDocument();
     expect(screen.getByText("Non-custodial (trade-only API)")).toBeInTheDocument();
     expect(screen.getByText("Fernet encrypted credentials")).toBeInTheDocument();
@@ -205,7 +154,7 @@ describe("Landing Page Revamp (ai-design-skills)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Lagos, Nigeria/i)).toBeInTheDocument();
     expect(screen.getByText(/© 2026 Voreza Technologies\. All rights reserved\./i)).toBeInTheDocument();
-    expect(screen.getByText("All systems operational")).toBeInTheDocument();
+    expect(screen.queryByText("All systems operational")).not.toBeInTheDocument();
 
     // Assert no dead href="#" links in footer (B9)
     const deadLinks = container.querySelectorAll('a[href="#"]');
@@ -213,20 +162,6 @@ describe("Landing Page Revamp (ai-design-skills)", () => {
 
     // Assert developer tagline is removed
     expect(screen.queryByText(/Made with ❤️ for developers/i)).not.toBeInTheDocument();
-  });
-
-  it("renders WaitlistModal and PlanWaitlistModal with dark surface styling and Naira pricing", () => {
-    const onClose = vi.fn();
-    render(<WaitlistModal isOpen={true} onClose={onClose} />);
-    expect(screen.getByText("Join the Waitlist")).toBeInTheDocument();
-
-    render(<PlanWaitlistModal isOpen={true} onClose={onClose} selectedPlan="free" />);
-    expect(screen.getByText("Free Tier")).toBeInTheDocument();
-    expect(screen.getByText("₦0 / forever")).toBeInTheDocument();
-
-    render(<PlanWaitlistModal isOpen={true} onClose={onClose} selectedPlan="premium" />);
-    expect(screen.getByText("Start with Tadex Premium")).toBeInTheDocument();
-    expect(screen.getByText("₦5,000 / month")).toBeInTheDocument();
   });
 
   it("renders Home page with skip-to-content link, floating navigation, and provider bridge banner", () => {

@@ -21,10 +21,9 @@ describe('ProviderBridgeBanner Component', () => {
     // Value proposition
     expect(
       screen.getByText(
-        /Monetize and automate your community with multi-currency subscriber billing/i
+        /Tadex is building multi-currency subscriber billing/i
       )
     ).toBeInTheDocument();
-    expect(screen.getByText(/90% revenue retention/i)).toBeInTheDocument();
 
     // CTA Link
     const ctaLink = screen.getByRole('link', {

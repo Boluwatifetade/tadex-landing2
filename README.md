@@ -54,14 +54,12 @@ Create a `.env.local` file in the root directory:
 # ==============================================================================
 
 # Backend API Gateway URL (Points to FastAPI Backend)
-# Staging/Dev: http://localhost:8000/api/v1 or http://168.144.72.194:8002/api/v1
+# Local development: http://localhost:8000/api/v1
 # Production: https://api.tadexapp.com/api/v1
-NEXT_PUBLIC_API_BASE_URL=https://api.tadexapp.com/api/v1
-
-# Supabase Public Configuration (Used for client-side waitlist & telemetry)
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
 ```
+
+Set this URL explicitly for every build. Preview and staging builds must use their own HTTPS API URL. For a non-Vercel production deployment, set `TADEX_DEPLOYMENT_ENV=production` in the build environment. Vercel uses its system-provided `VERCEL_ENV`.
 
 ### 4. Running Locally
 ```bash

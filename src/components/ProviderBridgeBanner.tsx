@@ -28,7 +28,7 @@ export default function ProviderBridgeBanner() {
                 </h3>
 
                 <p className="body-sm text-content-secondary leading-relaxed">
-                  Monetize and automate your community with multi-currency subscriber billing (NGN, KES, GHS, USD), automated Telegram access control, and 90% revenue retention. Keep your trade edge while Tadex handles the infrastructure.
+                  Apply to offer automated signal execution to your Telegram community. Tadex is building multi-currency subscriber billing and automated Telegram access controls.
                 </p>
               </div>
 

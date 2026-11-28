@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 import ProviderHero from "@/components/providers/ProviderHero";
 import ProviderProblem from "@/components/providers/ProviderProblem";
 import ProviderBenefits from "@/components/providers/ProviderBenefits";
@@ -8,14 +8,12 @@ import ProviderPricingRevenue from "@/components/providers/ProviderPricingRevenu
 import ProviderFAQ from "@/components/providers/ProviderFAQ";
 import ProviderFinalCTA from "@/components/providers/ProviderFinalCTA";
 import ProviderFooter from "@/components/providers/ProviderFooter";
-import ProviderLeadModal from "@/components/providers/ProviderLeadModal";
 import ProviderTaglineReveal from "@/components/providers/ProviderTaglineReveal";
 import ForProvidersPage from "@/app/for-providers/page";
 
 describe("Tadex for Signal Providers Landing Page", () => {
   it("renders ProviderHero with headline, subhead, CTA, and dashboard mock metrics", () => {
-    const onOpenModal = vi.fn();
-    render(<ProviderHero onOpenModal={onOpenModal} />);
+    render(<ProviderHero />);
 
     const heading = screen.getByRole("heading", {
       level: 1,
@@ -26,17 +24,15 @@ describe("Tadex for Signal Providers Landing Page", () => {
     expect(heading.className).toContain("max-w-[680px]");
 
     expect(
-      screen.getByText(/Tadex handles billing, access control, and automated execution for your members/i)
+      screen.getByText(/Apply to offer automated signal execution to your Telegram members/i)
     ).toBeInTheDocument();
 
-    expect(screen.getByRole("button", { name: /Become a Provider/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Become a Provider/i })).toBeInTheDocument();
     expect(screen.getByText("Talk to our team")).toBeInTheDocument();
     expect(
-      screen.getByText("Launch support • Revenue dashboard • Automated subscriber management")
+      screen.getByText("Beta provider applications are open")
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Used by signal providers across Nigeria, Kenya, Ghana, and beyond/i)
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Used by signal providers across/i)).not.toBeInTheDocument();
 
     // Dashboard Mock assertions
     expect(screen.getByText("Active Plans")).toBeInTheDocument();
@@ -46,9 +42,7 @@ describe("Tadex for Signal Providers Landing Page", () => {
     expect(screen.getAllByText("@AlphaSignals VIP").length).toBeGreaterThan(0);
 
     // Interaction
-    const btn = screen.getByRole("button", { name: /Become a Provider/i });
-    fireEvent.click(btn);
-    expect(onOpenModal).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: /Become a Provider/i })).toHaveAttribute("href", "/dashboard/provider");
   });
 
   it("renders mandatory B11 ProviderTaglineReveal section with word-by-word spans", () => {
@@ -83,8 +77,7 @@ describe("Tadex for Signal Providers Landing Page", () => {
   });
 
   it("renders ProviderHowItWorks with 4 numbered steps and mini-flow", () => {
-    const onOpenModal = vi.fn();
-    render(<ProviderHowItWorks onOpenModal={onOpenModal} />);
+    render(<ProviderHowItWorks />);
 
     expect(
       screen.getByText("From Telegram Group to Automated Business in 4 Steps")
@@ -104,8 +97,7 @@ describe("Tadex for Signal Providers Landing Page", () => {
   });
 
   it("renders ProviderPricingRevenue with interactive calculator, dynamic 100k/150k pricing, and price freedom notice", () => {
-    const onOpenModal = vi.fn();
-    render(<ProviderPricingRevenue onOpenModal={onOpenModal} />);
+    render(<ProviderPricingRevenue />);
 
     expect(screen.getByText("Simple, Transparent Revenue Share")).toBeInTheDocument();
     expect(screen.getByText("How You Earn")).toBeInTheDocument();
@@ -165,11 +157,10 @@ describe("Tadex for Signal Providers Landing Page", () => {
   });
 
   it("renders ProviderFinalCTA with headline and trust line", () => {
-    const onOpenModal = vi.fn();
-    render(<ProviderFinalCTA onOpenModal={onOpenModal} />);
+    render(<ProviderFinalCTA />);
 
     expect(screen.getByText("Ready to Professionalize Your Signal Business?")).toBeInTheDocument();
-    expect(screen.getByText("Automated billing")).toBeInTheDocument();
+    expect(screen.getByText("Provider beta")).toBeInTheDocument();
     expect(screen.getByText("Revenue dashboard")).toBeInTheDocument();
     expect(screen.getByText("Multi-currency support")).toBeInTheDocument();
   });
@@ -179,48 +170,13 @@ describe("Tadex for Signal Providers Landing Page", () => {
 
     expect(screen.getByText("Tadex for Providers")).toBeInTheDocument();
     expect(
-      screen.getByText("Automate billing, access, and execution for your signal community.")
+      screen.getByText("Automate signal execution for your Telegram community.")
     ).toBeInTheDocument();
     expect(screen.getByText("Location: Lagos, Nigeria")).toBeInTheDocument();
     expect(screen.queryByText(/Made with ❤️ for developers/i)).not.toBeInTheDocument();
 
     const deadLinks = container.querySelectorAll('a[href="#"]');
     expect(deadLinks.length).toBe(0);
-  });
-
-  it("opens ProviderLeadModal, submits details, and shows confirmation", async () => {
-    const onClose = vi.fn();
-    // mock global fetch
-    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true }),
-    } as any);
-
-    render(<ProviderLeadModal isOpen={true} onClose={onClose} />);
-
-    expect(screen.getByText("Become a Tadex Provider")).toBeInTheDocument();
-
-    fireEvent.change(screen.getByPlaceholderText("e.g. Alpha Signals or Alex"), {
-      target: { value: "Apex VIP Signals" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("you@domain.com"), {
-      target: { value: "apex@signals.com" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("@yourchannel"), {
-      target: { value: "@ApexSignalsVIP" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("e.g. 150 members"), {
-      target: { value: "250 members" },
-    });
-
-    const submitBtn = screen.getByRole("button", { name: /Submit & Connect with Team/i });
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(screen.getByText("We Received Your Details!")).toBeInTheDocument();
-    });
-
-    fetchSpy.mockRestore();
   });
 
   it("renders ForProvidersPage with skip-to-content link and floating provider navigation", () => {

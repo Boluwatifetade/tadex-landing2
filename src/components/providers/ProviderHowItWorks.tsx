@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import {
   UserPlusIcon,
@@ -10,11 +12,7 @@ import {
   CheckIcon,
 } from '@/components/ui/PhosphorIcons';
 
-interface ProviderHowItWorksProps {
-  onOpenModal: () => void;
-}
-
-export default function ProviderHowItWorks({ onOpenModal }: ProviderHowItWorksProps) {
+export default function ProviderHowItWorks() {
   const steps = [
     {
       number: '01',
@@ -53,7 +51,7 @@ export default function ProviderHowItWorks({ onOpenModal }: ProviderHowItWorksPr
       bullets: [
         'Send your members a single Tadex checkout link.',
         'They subscribe, connect their exchange, and set their risk rules.',
-        'Tadex handles billing, access, and automated execution from then on.',
+        'Tadex can then automate eligible signal execution. Subscriber billing and access controls are in development.',
       ],
     },
   ];
@@ -151,14 +149,12 @@ export default function ProviderHowItWorks({ onOpenModal }: ProviderHowItWorksPr
 
           {/* CTA Under Steps */}
           <div className="flex flex-col items-stretch sm:items-start">
-            <button
-              type="button"
-              onClick={onOpenModal}
+            <Link href="/dashboard/provider"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-accent hover:bg-brand-accentHover text-content-inverted button-md px-6 py-3 rounded-xl transition-[background-color,transform] duration-300 ease-weighted hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
               <span>Become a Provider</span>
               <ArrowRightIcon size={18} />
-            </button>
+            </Link>
             <p className="caption-4 text-content-tertiary mt-2 text-center sm:text-left">
               Talk to our team
             </p>

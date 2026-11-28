@@ -4,6 +4,35 @@ All notable changes to the Tadex Web Frontend (`tadex-landing2`) will be documen
 
 ---
 
+## [Landing page brand marks] - 2026-11-28
+
+- Bundled the official Bybit dark-background wordmark and Telegram logo from their press kits. The existing Tadex mark and exchange availability labels remain in use.
+
+---
+
+## [Frontend navigation and environment hardening] - 2026-11-28
+
+- Scoped post-login redirects to Tadex dashboard and admin routes and checkout navigation to official Paystack and Flutterwave HTTPS origins.
+- Validated provider evidence URLs on input and render, with strict Telegram destinations for Telegram evidence.
+- Required explicit API configuration for builds and blocked the production API from non-production builds. Updated the Next.js lockfile to the November security patch.
+- The waitlist policy migration and backend role enforcement still require staging verification.
+
+---
+
+## [Dashboard icon consistency] - 2026-11-28
+
+- Replaced dashboard emoji and text glyphs with bundled Lucide icons. Subscription notices display one icon even when the API supplies a warning prefix.
+
+---
+
+## [Beta landing page and waitlist retirement] - 2026-11-28
+
+- Made the execution preview the hero’s product visual, added submitted and skipped simulation paths, and removed unsupported timing, popularity and operational-status claims.
+- Routed trader and provider calls to action to beta account flows and retired the public waitlist forms and handlers. Added a migration to close the retired public insert policies while preserving existing records and migration history. Apply and verify the migration in staging before deployment.
+- Distinguished planned Premium capabilities from beta pricing. Confirm billing and execution availability against staging before changing those claims to live.
+
+---
+
 ## [Trader Pricing Cleanup & Signal Provider Bridge Banner] - 2026-11-12
 
 ### 1. Trader-Focused 2-Card Pricing (`src/components/Pricing.tsx`)

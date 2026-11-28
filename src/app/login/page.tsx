@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Lock, ShieldCheck, Zap, KeyRound } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { loginDestination } from "@/lib/navigation-safety";
 import { useAuthStore } from "@/lib/auth-store";
 import { loginSchema, type LoginFormValues } from "@/lib/schemas/auth";
 import TadexLogo from "@/components/ui/TadexLogo";
@@ -20,7 +21,7 @@ interface TokenResponse {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect") || "/dashboard";
+  const redirectUrl = loginDestination(searchParams.get("redirect"));
   const resetSuccess = searchParams.get("reset") === "success";
   const { setAccessToken } = useAuthStore();
 

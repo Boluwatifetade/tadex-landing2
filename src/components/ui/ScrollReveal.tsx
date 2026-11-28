@@ -53,10 +53,8 @@ export default function ScrollReveal({ children, className = '', delayMs }: Scro
   return (
     <div
       ref={ref}
-      style={delayMs ? { transitionDelay: `${Math.min(delayMs, 400)}ms` } : undefined}
-      className={`transition-[transform,opacity] duration-700 ease-weighted motion-reduce:transition-opacity motion-reduce:transform-none ${
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-      } ${className}`}
+      style={delayMs ? { animationDelay: `${Math.min(delayMs, 400)}ms` } : undefined}
+      className={`${isVisible ? 'scroll-reveal-enter' : ''} ${className}`}
     >
       {children}
     </div>

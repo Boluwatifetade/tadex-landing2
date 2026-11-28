@@ -240,8 +240,9 @@ export default function ProviderPlanModal({
             />
             {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name.message}</p>}
             {isDuplicateName && (
-              <p className="mt-1 text-xs text-amber-500 font-medium">
-                ⚠️ A plan with this name already exists.
+              <p className="mt-1 flex items-start gap-1.5 text-xs font-medium text-amber-500">
+                <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>A plan with this name already exists.</span>
               </p>
             )}
           </div>

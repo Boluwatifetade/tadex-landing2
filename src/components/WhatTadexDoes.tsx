@@ -12,30 +12,26 @@ export default function WhatTadexDoes() {
   const cards = [
     {
       icon: ClockIcon,
-      title: 'Never Miss a Trade',
+      title: 'Automate signal intake',
       bullets: [
         'Signals arrive while you are asleep, at work, or away.',
-        'Tadex reads them instantly and executes based on your rules.',
-        'No more late entries or missed opportunities.',
+        'Tadex evaluates eligible signals while you’re away.',
       ],
-      badge: '24/7 Execution',
+      badge: 'Signal intake',
     },
     {
       icon: ShieldCheckIcon,
-      title: 'Remove Human Error',
+      title: 'Apply your trading rules',
       bullets: [
-        'No more wrong size, wrong symbol, or missing stop loss.',
-        'Your risk rules are applied on every single trade.',
-        'One less thing to worry about when the market moves fast.',
+        'Set position sizing and require a stop loss before eligible signals are submitted.',
       ],
       badge: 'Risk Guard',
     },
     {
       icon: ChartLineUpIcon,
-      title: 'Run a Disciplined Operation',
+      title: 'Review execution history',
       bullets: [
         'Execute verified signals directly on your Bybit account.',
-        'Set max loss, drawdown limits, and position sizing.',
         'See clear logs of what executed, when, and why.',
       ],
       badge: 'Disciplined Execution',
@@ -51,7 +47,7 @@ export default function WhatTadexDoes() {
               What You Get With Tadex
             </h2>
             <p className="title-1 text-content-secondary">
-              A reliable non custodial execution layer that turns manual signal copying into an automated trading operation.
+              Follow supported Telegram signals, apply your rules and review the orders Tadex submits to Bybit.
             </p>
           </div>
 

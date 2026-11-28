@@ -11,11 +11,9 @@ import ProviderPricingRevenue from "@/components/providers/ProviderPricingRevenu
 import ProviderFAQ from "@/components/providers/ProviderFAQ";
 import ProviderFinalCTA from "@/components/providers/ProviderFinalCTA";
 import ProviderFooter from "@/components/providers/ProviderFooter";
-import ProviderLeadModal from "@/components/providers/ProviderLeadModal";
 import TadexLogo from "@/components/ui/TadexLogo";
 
 export default function ForProvidersPage() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Close mobile menu on Escape key
@@ -35,11 +33,6 @@ export default function ForProvidersPage() {
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
     }
-  };
-
-  const handleOpenModal = () => {
-    setMobileMenuOpen(false);
-    setIsModalOpen(true);
   };
 
   const navItems = [
@@ -108,25 +101,21 @@ export default function ForProvidersPage() {
               >
                 Log In
               </Link>
-              <button
-                type="button"
-                onClick={handleOpenModal}
+              <Link href="/dashboard/provider"
                 className="bg-brand-accent hover:bg-brand-accent-hover text-surface-canvas px-4 py-2 rounded-xl button-sm transition-all duration-200 ease-weighted hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 Become a Provider
-              </button>
+              </Link>
             </div>
           </div>
 
           {/* Mobile Actions & Animated 3-Bar Menu Button */}
           <div className="flex md:hidden items-center gap-2 flex-shrink-0">
-            <button
-              type="button"
-              onClick={handleOpenModal}
+            <Link href="/dashboard/provider"
               className="bg-brand-accent hover:bg-brand-accent-hover text-surface-canvas px-3 py-1.5 rounded-lg button-xsm whitespace-nowrap transition-colors duration-200 ease-weighted"
             >
               Become a Provider
-            </button>
+            </Link>
             <button
               type="button"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
@@ -193,13 +182,11 @@ export default function ForProvidersPage() {
             >
               Log In
             </Link>
-            <button
-              type="button"
-              onClick={handleOpenModal}
+            <Link href="/dashboard/provider"
               className="block w-full text-center py-3 rounded-xl bg-brand-accent text-surface-canvas button-md"
             >
               Become a Provider
-            </button>
+            </Link>
           </div>
         </div>
       </header>
@@ -207,7 +194,7 @@ export default function ForProvidersPage() {
       {/* Main Content */}
       <main id="main" className="relative">
         {/* Section 1: Hero */}
-        <ProviderHero onOpenModal={handleOpenModal} />
+        <ProviderHero />
 
         {/* B11 Mandatory Word-by-Word Scroll Reveal Section */}
         <ProviderTaglineReveal />
@@ -219,26 +206,20 @@ export default function ForProvidersPage() {
         <ProviderBenefits />
 
         {/* Section 4: How It Works */}
-        <ProviderHowItWorks onOpenModal={handleOpenModal} />
+        <ProviderHowItWorks />
 
         {/* Section 5: Pricing & Revenue */}
-        <ProviderPricingRevenue onOpenModal={handleOpenModal} />
+        <ProviderPricingRevenue />
 
         {/* Section 6: FAQ */}
         <ProviderFAQ />
 
         {/* Section 7: Final CTA */}
-        <ProviderFinalCTA onOpenModal={handleOpenModal} />
+        <ProviderFinalCTA />
       </main>
 
       {/* Footer */}
       <ProviderFooter />
-
-      {/* Provider Lead / Talk to Team Modal */}
-      <ProviderLeadModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
     </div>
   );
 }

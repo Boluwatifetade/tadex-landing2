@@ -5,6 +5,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { apiClient } from "@/lib/api-client";
+import { httpsDestination, telegramDestination } from "@/lib/navigation-safety";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -24,6 +25,9 @@ import {
 const MARKETS_OPTIONS = ["Crypto Futures", "Crypto Spot", "Forex", "Indices", "Commodities"];
 const EXCHANGES_OPTIONS = ["Bybit", "Binance", "OKX", "Bitget", "KuCoin", "MetaTrader 4/5"];
 
+const optionalEvidenceLink = (validate: (value: unknown) => string | null, message: string) =>
+  z.string().refine((value) => !value.trim() || validate(value) !== null, { message }).optional();
+
 const historicalSignalSchema = z.object({
   symbol: z.string().min(1, "Pair/Symbol required (e.g. BTCUSDT)"),
   entry: z.string().min(1, "Entry price required"),
@@ -31,14 +35,15 @@ const historicalSignalSchema = z.object({
   take_profit: z.string().min(1, "Take profit target required"),
   datetime: z.string().min(1, "Date/time issued required"),
   result: z.string().optional(),
-  original_message_link: z.string().optional(),
+  original_message_link: optionalEvidenceLink(telegramDestination, "Enter an HTTPS Telegram message link"),
 });
 
 const verificationSchema = z.object({
   // Section 1: Identity
   full_name: z.string().min(1, "Full legal or operator name is required"),
   telegram_username: z.string().min(1, "Telegram handle is required (e.g. @username)"),
-  telegram_channel_link: z.string().min(1, "Telegram channel link is required"),
+  telegram_channel_link: z.string().trim().min(1, "Telegram channel link is required")
+    .refine((value) => telegramDestination(value) !== null, { message: "Enter an HTTPS Telegram channel link" }),
   email: z.string().email("Valid official contact email required"),
   country_region: z.string().min(1, "Country / Operating region required"),
   display_name: z.string().min(1, "Public brand display name required"),
@@ -57,9 +62,9 @@ const verificationSchema = z.object({
   // Section 3: Trading Evidence (Optional)
   exchange_name: z.string().optional(),
   exchange_uid: z.string().optional(),
-  trading_profile_link: z.string().optional(),
-  performance_report_link: z.string().optional(),
-  third_party_performance_link: z.string().optional(),
+  trading_profile_link: optionalEvidenceLink(httpsDestination, "Enter a valid HTTPS link"),
+  performance_report_link: optionalEvidenceLink(httpsDestination, "Enter a valid HTTPS link"),
+  third_party_performance_link: optionalEvidenceLink(httpsDestination, "Enter a valid HTTPS link"),
 
   // Section 4: Historical Signals (3-10)
   historical_signals: z
@@ -226,9 +231,9 @@ export default function ProviderVerificationForm({
       trading_evidence: {
         exchange_name: values.exchange_name?.trim() || undefined,
         exchange_uid: values.exchange_uid?.trim() || undefined,
-        trading_profile_link: values.trading_profile_link?.trim() || undefined,
-        performance_report_link: values.performance_report_link?.trim() || undefined,
-        third_party_performance_link: values.third_party_performance_link?.trim() || undefined,
+        trading_profile_link: httpsDestination(values.trading_profile_link) ?? undefined,
+        performance_report_link: httpsDestination(values.performance_report_link) ?? undefined,
+        third_party_performance_link: httpsDestination(values.third_party_performance_link) ?? undefined,
       },
       historical_signals: values.historical_signals.map((s) => ({
         symbol: s.symbol.trim(),
@@ -237,7 +242,7 @@ export default function ProviderVerificationForm({
         take_profit: s.take_profit.trim(),
         datetime: s.datetime.trim(),
         result: s.result?.trim() || undefined,
-        original_message_link: s.original_message_link?.trim() || undefined,
+        original_message_link: telegramDestination(s.original_message_link) ?? undefined,
       })),
       declarations: {
         owns_channel: values.owns_channel,
@@ -613,6 +618,7 @@ export default function ProviderVerificationForm({
                   {...register("trading_profile_link")}
                   disabled={submitting}
                 />
+                {errors.trading_profile_link && <p className="mt-1 text-xs text-destructive">{errors.trading_profile_link.message}</p>}
               </div>
 
               <div>
@@ -624,6 +630,7 @@ export default function ProviderVerificationForm({
                   {...register("third_party_performance_link")}
                   disabled={submitting}
                 />
+                {errors.third_party_performance_link && <p className="mt-1 text-xs text-destructive">{errors.third_party_performance_link.message}</p>}
               </div>
             </div>
           </div>

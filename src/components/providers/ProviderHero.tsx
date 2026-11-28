@@ -1,19 +1,16 @@
 'use client';
 
+import Link from 'next/link';
+
 import TadexLogo from '@/components/ui/TadexLogo';
 import {
   ArrowRightIcon,
   BroadcastIcon,
   CheckCircleIcon,
-  ShieldCheckIcon,
   PulseIcon,
 } from '@/components/ui/PhosphorIcons';
 
-interface ProviderHeroProps {
-  onOpenModal: () => void;
-}
-
-export default function ProviderHero({ onOpenModal }: ProviderHeroProps) {
+export default function ProviderHero() {
   return (
     <section className="relative bg-surface-canvas text-content-primary overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 lg:pt-32 lg:pb-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -27,20 +24,18 @@ export default function ProviderHero({ onOpenModal }: ProviderHeroProps) {
 
             {/* Subheadline: Capped at 680px per B5 */}
             <p className="title-1 text-content-secondary max-w-[680px] mb-8">
-              Tadex handles billing, access control, and automated execution for your members. You focus on trading, not chasing payments or removing expired users.
+              Apply to offer automated signal execution to your Telegram members. Tadex is building subscriber billing and access controls for providers.
             </p>
 
             {/* Primary CTA Button */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-4 mb-4">
               <div className="flex flex-col items-center sm:items-start">
-                <button
-                  type="button"
-                  onClick={onOpenModal}
+                <Link href="/dashboard/provider"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-accent hover:bg-brand-accentHover text-content-inverted button-md px-6 py-3 rounded-xl transition-[background-color,transform] duration-300 ease-weighted hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
                 >
                   <span>Become a Provider</span>
                   <ArrowRightIcon size={18} />
-                </button>
+                </Link>
                 <span className="caption-3 text-brand-accent mt-2">
                   Talk to our team
                 </span>
@@ -49,14 +44,10 @@ export default function ProviderHero({ onOpenModal }: ProviderHeroProps) {
 
             {/* Secondary line */}
             <p className="caption-4 text-content-tertiary mb-6">
-              Launch support • Revenue dashboard • Automated subscriber management
+              Beta provider applications are open
             </p>
 
             {/* Trust line */}
-            <div className="pt-2 caption-1 text-content-tertiary flex items-start sm:items-center gap-2">
-              <ShieldCheckIcon size={16} className="text-brand-accent flex-shrink-0 mt-0.5 sm:mt-0" />
-              <span>Used by signal providers across Nigeria, Kenya, Ghana, and beyond</span>
-            </div>
           </div>
 
           {/* Right Column: Flat-Surface Provider Dashboard Mock (Nested radius formula: outer rounded-2xl 16px, p-2 8px -> inner rounded-lg 8px) */}

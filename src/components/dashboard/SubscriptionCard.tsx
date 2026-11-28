@@ -5,6 +5,7 @@ import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Loader2, RefreshCw, ShieldCheck, ShieldAlert, AlertTriangle, Info, Calendar } from "lucide-react";
+import { subscriptionNoticeText } from "@/lib/subscription-notice";
 
 export interface SubscriptionOut {
   id: string;
@@ -70,7 +71,7 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
 
   const hasActive = Boolean(subscriptionData?.has_active_subscription && subscriptionData?.subscription?.is_active);
   const sub = subscriptionData?.subscription;
-  const notifications = subscriptionData?.notifications || [];
+  const notifications = (subscriptionData?.notifications ?? []).map(subscriptionNoticeText).filter(Boolean);
 
   return (
     <Card>
@@ -126,12 +127,12 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
             {/* Suspended Provider Warning Banner */}
             {sub?.provider_status && sub.provider_status !== "active" && (
               <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-xs text-destructive flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-destructive" />
+                <AlertTriangle aria-hidden="true" className="h-5 w-5 shrink-0 mt-0.5 text-destructive" />
                 <div className="space-y-1">
                   <h4 className="font-bold text-sm text-destructive">Signal Execution Paused</h4>
                   <p>
                     {notifications.find((n) => n.toLowerCase().includes("provider")) ||
-                      "⚠️ Your signal provider is currently suspended — signal execution is temporarily paused."}
+                      "Your signal provider is currently suspended — signal execution is temporarily paused."}
                   </p>
                 </div>
               </div>
@@ -189,7 +190,7 @@ export default function SubscriptionCard({ refreshTrigger = 0 }: SubscriptionCar
                     key={i}
                     className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-500 flex items-start gap-2"
                   >
-                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>{note}</span>
                   </div>
                 ))}

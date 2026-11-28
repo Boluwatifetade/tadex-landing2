@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { apiClient } from "@/lib/api-client";
+import { httpsDestination, telegramDestination } from "@/lib/navigation-safety";
 import {
   AdminVerificationQueueItem,
   AdminVerificationQueueResponse,
@@ -26,6 +27,26 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+
+function EvidenceLink({ value, label, telegram = false }: {
+  value: unknown;
+  label: string;
+  telegram?: boolean;
+}) {
+  const href = telegram ? telegramDestination(value) : httpsDestination(value);
+  if (!href) {
+    return <span className="text-muted-foreground text-xs">{value ? "Link unavailable" : "None provided"}</span>;
+  }
+
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer"
+      className="text-primary hover:underline inline-flex flex-wrap items-center gap-1 break-all text-xs">
+      <span>{label}</span>
+      <span className="text-muted-foreground">({new URL(href).hostname})</span>
+      <ExternalLink aria-hidden="true" className="h-3 w-3 shrink-0" />
+    </a>
+  );
+}
 
 export default function AdminVerificationQueue() {
   const [items, setItems] = useState<AdminVerificationQueueItem[]>([]);
@@ -319,19 +340,7 @@ export default function AdminVerificationQueue() {
                         </div>
                         <div className="rounded-lg border border-border/80 bg-muted/20 p-3 sm:col-span-2 md:col-span-3">
                           <span className="text-muted-foreground block text-[10px]">Signal Channel Link</span>
-                          {identity.telegram_channel_link ? (
-                            <a
-                              href={String(identity.telegram_channel_link)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-primary hover:underline flex items-center gap-1 font-mono text-xs mt-0.5"
-                            >
-                              <span>{String(identity.telegram_channel_link)}</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
+                          <EvidenceLink value={identity.telegram_channel_link} label="View Telegram channel" telegram />
                         </div>
                         {identity.service_description && (
                           <div className="rounded-lg border border-border/80 bg-muted/20 p-3 sm:col-span-2 md:col-span-3">
@@ -396,48 +405,20 @@ export default function AdminVerificationQueue() {
 
                         <div className="rounded-lg border border-border/80 bg-muted/20 p-3 space-y-1">
                           <span className="text-muted-foreground block text-[10px]">Public Leaderboard / Trading Profile</span>
-                          {evidence.trading_profile_link ? (
-                            <a
-                              href={String(evidence.trading_profile_link)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-primary hover:underline flex items-center gap-1 font-mono text-xs"
-                            >
-                              <span>View Profile on {String(evidence.exchange_name || "Exchange")}</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="text-muted-foreground text-xs">None provided</span>
-                          )}
+                          <EvidenceLink value={evidence.trading_profile_link} label="View trading profile" />
                         </div>
 
                         {evidence.performance_report_link && (
                           <div className="rounded-lg border border-border/80 bg-muted/20 p-3 space-y-1">
                             <span className="text-muted-foreground block text-[10px]">Audit Statement / Report PDF</span>
-                            <a
-                              href={String(evidence.performance_report_link)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-primary hover:underline flex items-center gap-1 font-mono text-xs"
-                            >
-                              <span>View Performance Statement</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
+                            <EvidenceLink value={evidence.performance_report_link} label="View Performance Statement" />
                           </div>
                         )}
 
                         {evidence.third_party_performance_link && (
                           <div className="rounded-lg border border-border/80 bg-muted/20 p-3 space-y-1">
                             <span className="text-muted-foreground block text-[10px]">3rd-Party Verification Link</span>
-                            <a
-                              href={String(evidence.third_party_performance_link)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-primary hover:underline flex items-center gap-1 font-mono text-xs"
-                            >
-                              <span>View 3rd-Party Track Record</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
+                            <EvidenceLink value={evidence.third_party_performance_link} label="View 3rd-Party Track Record" />
                           </div>
                         )}
                       </div>
@@ -480,19 +461,7 @@ export default function AdminVerificationQueue() {
                                   <td className="py-2 px-3 text-muted-foreground">{String(sig.datetime || "-")}</td>
                                   <td className="py-2 px-3 font-semibold text-foreground">{String(sig.result || "-")}</td>
                                   <td className="py-2 px-3">
-                                    {sig.original_message_link ? (
-                                      <a
-                                        href={String(sig.original_message_link)}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-primary hover:underline flex items-center gap-1 text-[11px]"
-                                      >
-                                        <span>View Post</span>
-                                        <ExternalLink className="h-3 w-3" />
-                                      </a>
-                                    ) : (
-                                      <span className="text-muted-foreground">-</span>
-                                    )}
+                                    <EvidenceLink value={sig.original_message_link} label="View Post" telegram />
                                   </td>
                                 </tr>
                               ))}

@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { ShieldAlert, KeyRound, CheckCircle2, AlertTriangle, Trash2, Loader2, RefreshCw, ExternalLink } from "lucide-react";
+import { ShieldAlert, KeyRound, CheckCircle2, AlertTriangle, Trash2, Loader2, RefreshCw, ExternalLink, Lightbulb } from "lucide-react";
 
 export interface KeyResponse {
   id: string;
@@ -340,9 +340,10 @@ export default function ApiKeyManager() {
                   <p className="text-xs leading-relaxed text-foreground">{submitError}</p>
                   {isWithdrawalError && (
                     <div className="pt-2 text-xs font-medium text-muted-foreground border-t border-destructive/20 mt-2 flex items-center justify-between flex-wrap gap-2">
-                      <span>
-                        💡 <strong>How to fix:</strong> Edit or recreate your key on Bybit and ensure <strong>"Withdrawal"</strong> permission is completely unchecked.
-                      </span>
+                      <div className="flex items-start gap-1.5">
+                        <Lightbulb aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span><strong>How to fix:</strong> Edit or recreate your key on Bybit and ensure <strong>"Withdrawal"</strong> permission is completely unchecked.</span>
+                      </div>
                       <a
                         href={getBybitApiUrl(lastSubmittedIsTestnet)}
                         target="_blank"

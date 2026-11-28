@@ -117,7 +117,7 @@ describe("ProviderPlanManager", () => {
 
     // Should show duplicate warning
     expect(
-      screen.getByText("⚠️ A plan with this name already exists.")
+      screen.getByText("A plan with this name already exists.")
     ).toBeInTheDocument();
 
     // Change to unique name

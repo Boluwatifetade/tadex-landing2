@@ -7,15 +7,10 @@ import {
   LightningIcon,
   CrownIcon,
   ShieldCheckIcon,
-  SparkleIcon,
   LockIcon,
 } from '@/components/ui/PhosphorIcons';
 
-interface PricingProps {
-  onPlanSelect?: (plan: string) => void;
-}
-
-export default function Pricing({ onPlanSelect }: PricingProps) {
+export default function Pricing() {
   return (
     <section className="py-20 lg:py-24 bg-surface-canvas relative" id="pricing">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -26,7 +21,7 @@ export default function Pricing({ onPlanSelect }: PricingProps) {
               Simple, Transparent Pricing
             </h2>
             <p className="title-1 text-content-secondary">
-              Pay only for what you use. Zero hidden transaction fees.
+              Pricing for the Tadex beta. Provider subscriptions are priced separately.
             </p>
           </div>
 
@@ -92,32 +87,21 @@ export default function Pricing({ onPlanSelect }: PricingProps) {
               </div>
 
               <div>
-                <Link href="/register" className="block w-full">
-                  <button
-                    type="button"
-                    onClick={() => onPlanSelect?.('free')}
-                    className="w-full bg-surface-secondary hover:bg-surface-elevated text-content-primary border border-surface-elevated py-3 px-4 button-md rounded-xl transition-[background-color,transform] duration-300 ease-weighted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-                  >
-                    Start Free. No Credit Card.
-                  </button>
+                <Link href="/register" className="block w-full text-center bg-surface-secondary hover:bg-surface-elevated text-content-primary border border-surface-elevated py-3 px-4 button-md rounded-xl transition-[background-color,transform] duration-300 ease-weighted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent">
+                  Start free
                 </Link>
                 <p className="caption-4 text-content-tertiary text-center mt-2">
                   No credit card required
                 </p>
                 <div className="h-px bg-surface-elevated my-4" />
                 <p className="caption-5 text-content-tertiary text-center">
-                  Paid VIP groups set their own subscription price with the provider. Tadex does not charge extra fees on signal copy volume.
+                  Paid signal communities set their own subscription prices.
                 </p>
               </div>
             </div>
 
             {/* Card 2: Tadex Premium (Launch Offer) */}
             <div className="bg-surface-subtle text-content-primary rounded-2xl border border-brand-accent p-8 relative flex flex-col justify-between transition-[background-color,transform] duration-500 ease-weighted hover:-translate-y-1">
-              {/* Most Popular Badge */}
-              <div className="absolute -top-3 left-6 bg-brand-accent text-content-inverted px-3 py-1 rounded-full caption-3 flex items-center gap-1.5 shadow-xs">
-                <SparkleIcon size={14} />
-                <span>Most Popular</span>
-              </div>
 
               <div>
                 <div className="flex items-center justify-between mb-6 mt-1">
@@ -125,7 +109,7 @@ export default function Pricing({ onPlanSelect }: PricingProps) {
                     <CrownIcon size={24} />
                   </div>
                   <span className="caption-3 text-brand-accent bg-brand-accentSubtle border border-brand-accent/40 px-3 py-1 rounded-full">
-                    Launch Special
+                    Beta pricing
                   </span>
                 </div>
 
@@ -138,23 +122,18 @@ export default function Pricing({ onPlanSelect }: PricingProps) {
 
                 <div>
                   <div className="flex items-baseline gap-2">
-                    <span className="title-2 text-content-tertiary line-through">
-                      ₦10,000
-                    </span>
                     <span className="heading-3 text-brand-accent">₦5,000</span>
                     <span className="body-5 text-content-secondary">/ month</span>
                   </div>
                   <p className="caption-3 text-brand-accent mt-1">
-                    Launch price: ₦5,000/month (Monthly, cancel anytime)
+                    Beta launch price
                   </p>
                 </div>
 
                 <div className="h-px bg-surface-elevated my-6" />
 
                 <div className="mb-8">
-                  <p className="caption-3 text-content-primary mb-4">
-                    Everything in Free, plus:
-                  </p>
+                  <p className="caption-3 text-content-primary mb-4">Premium trade allowance</p>
                   <ul className="space-y-3 body-6 text-content-secondary">
                     <li className="flex items-start gap-2.5">
                       <CheckIcon size={16} className="text-brand-accent flex-shrink-0 mt-0.5" />
@@ -165,52 +144,27 @@ export default function Pricing({ onPlanSelect }: PricingProps) {
                         for free communities
                       </span>
                     </li>
-                    <li className="flex items-start gap-2.5">
-                      <CheckIcon size={16} className="text-brand-accent flex-shrink-0 mt-0.5" />
-                      <span>Priority execution queue routing</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <CheckIcon size={16} className="text-brand-accent flex-shrink-0 mt-0.5" />
-                      <span>
-                        <strong className="font-semibold text-content-primary">
-                          Portfolio risk controls:
-                        </strong>{' '}
-                        Max drawdown caps, daily loss thresholds, and custom per-provider margin allocations
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <CheckIcon size={16} className="text-brand-accent flex-shrink-0 mt-0.5" />
-                      <span>
-                        <strong className="font-semibold text-content-primary">
-                          Planned launch tools:
-                        </strong>{' '}
-                        Auto break-even, trailing stop targets, and partial take-profit splits
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <CheckIcon size={16} className="text-brand-accent flex-shrink-0 mt-0.5" />
-                      <span>Full audit-grade trade logs and execution slippage reporting</span>
-                    </li>
+                  </ul>
+                  <h4 className="title-4 mt-6 mb-2 text-content-primary">Planned Premium features</h4>
+                  <ul className="list-disc space-y-2 ps-5 body-6 text-content-secondary">
+                    <li>Execution queue prioritization</li>
+                    <li>Portfolio risk controls, including drawdown caps and daily loss limits</li>
+                    <li>Auto break-even, trailing stops and partial take-profit targets</li>
+                    <li>Execution analytics and slippage reporting</li>
                   </ul>
                 </div>
               </div>
 
               <div>
-                <Link href="/register" className="block w-full">
-                  <button
-                    type="button"
-                    onClick={() => onPlanSelect?.('premium')}
-                    className="w-full bg-brand-accent hover:bg-brand-accentHover text-content-inverted py-3 px-4 button-md rounded-xl transition-[background-color,transform] duration-300 ease-weighted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent shadow-xs"
-                  >
-                    Start Free. No Credit Card.
-                  </button>
+                <Link href="/register" className="block w-full text-center bg-brand-accent hover:bg-brand-accentHover text-content-inverted py-3 px-4 button-md rounded-xl transition-[background-color,transform] duration-300 ease-weighted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent shadow-xs">
+                  Start free
                 </Link>
                 <p className="caption-4 text-brand-accent text-center mt-2">
                   Select your preferred plan inside your dashboard after registration
                 </p>
                 <div className="h-px bg-surface-elevated my-4" />
                 <p className="caption-5 text-content-tertiary text-center">
-                  If you join a paid VIP signal group, you pay the provider directly. Premium is for advanced automation and risk controls.
+                  Planned features are in development and availability may vary during beta.
                 </p>
               </div>
             </div>
@@ -240,7 +194,7 @@ export default function Pricing({ onPlanSelect }: PricingProps) {
                   <strong className="font-semibold text-content-primary">
                     Free communities:
                   </strong>{' '}
-                  Free tier includes 12 automated trades/month across all free channels. Upgrade to Tadex Premium for unlimited automation and portfolio-wide risk limits.
+                  Free tier includes 12 automated trades/month across all free channels. Premium expands that allowance to unlimited trades for free communities.
                 </p>
               </div>
               <div className="flex items-start gap-3">
@@ -249,7 +203,7 @@ export default function Pricing({ onPlanSelect }: PricingProps) {
                   <strong className="font-semibold text-content-primary">
                     Paid VIP communities:
                   </strong>{' '}
-                  You pay the provider subscription price directly (set by them). Tadex collects a ~10% platform fee from the provider, not from you. Your signal trades execute automatically with zero volume surcharge.
+                  Providers set their own subscription prices. Tadex is building subscriber billing for providers.
                 </p>
               </div>
               <div className="flex items-start gap-3">
@@ -258,7 +212,7 @@ export default function Pricing({ onPlanSelect }: PricingProps) {
                   <strong className="font-semibold text-content-primary">
                     Tadex Premium:
                   </strong>{' '}
-                  One monthly fee of ₦5,000 (launch price) for portfolio-wide automated risk controls, trailing stops, and deep execution analytics across all your providers.
+                  Review your plan and available features in the dashboard before upgrading.
                 </p>
               </div>
             </div>

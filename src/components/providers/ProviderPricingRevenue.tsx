@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useState } from 'react';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import {
@@ -9,19 +11,13 @@ import {
   WalletIcon,
 } from '@/components/ui/PhosphorIcons';
 
-interface ProviderPricingRevenueProps {
-  onOpenModal: () => void;
-}
-
 type CurrencyCode = 'NGN' | 'USD';
 
 const NGN_PRICE_PRESETS = [15000, 30000, 50000, 100000, 150000];
 const USD_PRICE_PRESETS = [15, 25, 50, 100, 150];
 const SUBSCRIBER_PRESETS = [25, 50, 100, 250, 500];
 
-export default function ProviderPricingRevenue({
-  onOpenModal,
-}: ProviderPricingRevenueProps) {
+export default function ProviderPricingRevenue() {
   const [currency, setCurrency] = useState<CurrencyCode>('NGN');
   const [planPrice, setPlanPrice] = useState<number>(30000);
   const [subscribers, setSubscribers] = useState<number>(100);
@@ -391,14 +387,12 @@ export default function ProviderPricingRevenue({
 
           {/* CTA Under Section */}
           <div className="flex flex-col items-stretch sm:items-start">
-            <button
-              type="button"
-              onClick={onOpenModal}
+            <Link href="/dashboard/provider"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-accent hover:bg-brand-accentHover text-content-inverted button-md px-6 py-3 rounded-xl transition-[background-color,transform] duration-300 ease-weighted hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
               <span>Become a Provider</span>
               <ArrowRightIcon size={18} />
-            </button>
+            </Link>
             <p className="caption-4 text-content-tertiary mt-2 text-center sm:text-left">
               Talk to our team
             </p>

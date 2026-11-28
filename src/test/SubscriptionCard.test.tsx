@@ -44,7 +44,7 @@ describe("SubscriptionCard", () => {
 
     expect(await screen.findByText("pro")).toBeInTheDocument();
     expect(screen.getAllByText("active")[0]).toBeInTheDocument();
-    expect(screen.getByText("⚠️ Your subscription payment is past due.")).toBeInTheDocument();
+    expect(screen.getByText("Your subscription payment is past due.")).toBeInTheDocument();
   });
 
   it("renders suspended provider warning state and banner when provider_status is suspended", async () => {

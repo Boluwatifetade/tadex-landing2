@@ -16,7 +16,7 @@ export default function FAQ() {
   const faqs = [
     {
       q: 'Do I need to install anything?',
-      a: 'No. Tadex runs in your browser. You log in, connect your accounts, set your rules, and it works 24/7 in the cloud.',
+      a: 'No. Tadex runs in your browser. You log in, connect your accounts, and set your rules. Tadex processes eligible signals in the cloud.',
     },
     {
       q: 'Is it really free to start?',
@@ -27,7 +27,7 @@ export default function FAQ() {
       a: 'Tadex is currently live and verified for Bybit (USDT Perpetuals & Futures). Planned integrations for Binance and OKX are underway for upcoming platform releases.',
     },
     {
-      q: 'Is my money safe? What about my API keys?',
+      q: 'Where are my funds and how are my API keys protected?',
       a: 'Your capital remains in your personal exchange account. Tadex only accepts trade-only API permissions; keys with withdrawal access are automatically rejected on validation. Credentials are encrypted at rest using Fernet symmetric encryption.',
     },
     {

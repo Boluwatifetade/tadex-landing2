@@ -78,12 +78,6 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 caption-4 text-content-tertiary">
           <div>© 2026 Voreza Technologies. All rights reserved.</div>
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-brand-accent" />
-            <span className="text-content-secondary caption-4">
-              All systems operational
-            </span>
-          </div>
         </div>
       </div>
     </footer>

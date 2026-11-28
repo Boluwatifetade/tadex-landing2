@@ -17,6 +17,7 @@ import {
   Loader2,
   LineChart,
 } from "lucide-react";
+import { subscriptionNoticeText } from "@/lib/subscription-notice";
 
 interface UserMeResponse {
   id?: string;
@@ -355,12 +356,12 @@ export default function DashboardOverviewPage() {
       {/* Subscription Notifications Banner (if any) */}
       {subData?.notifications && subData.notifications.length > 0 && (
         <div className="space-y-2" data-testid="subscription-notifications">
-          {subData.notifications.map((notif, idx) => (
+          {subData.notifications.map(subscriptionNoticeText).filter(Boolean).map((notif, idx) => (
             <div
               key={idx}
               className="rounded-2xl border border-status-warning/30 bg-status-warning/10 p-4 text-sm text-status-warning flex items-center gap-3"
             >
-              <AlertCircle className="h-5 w-5 shrink-0" />
+              <AlertCircle aria-hidden="true" className="h-5 w-5 shrink-0" />
               <span>{notif}</span>
             </div>
           ))}

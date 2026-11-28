@@ -24,7 +24,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Tadex | Automated Telegram Signal Execution for Crypto Traders",
   description:
-    "Connect your Telegram signal groups and crypto exchanges. Tadex reads signals and places trades automatically 24/7 with strict risk rules. Start free.",
+    "Connect supported Telegram signal sources to Bybit. Tadex checks your rules before submitting eligible orders. Start free.",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     shortcut: "/icon.svg",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Tadex | Automated Telegram Signal Execution for Crypto Traders",
     description:
-      "Connect your Telegram groups and exchanges. Tadex reads signals and places trades for you 24/7 so you never miss entries or make costly mistakes.",
+      "Automate supported Telegram signals on Bybit. Preview how Tadex applies your rules before submitting eligible orders.",
     type: "website",
   },
 };

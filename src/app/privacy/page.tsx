@@ -145,8 +145,8 @@ export default function PrivacyPage() {
                 <li className="flex items-start gap-3">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-accent mt-2.5 flex-shrink-0" />
                   <span>
-                    <strong className="text-content-primary font-medium">Waitlist Submissions:</strong> Email addresses, planned trading volume, and automation preferences
-                    voluntarily submitted via waitlist forms.
+                    <strong className="text-content-primary font-medium">Historical Waitlist Submissions:</strong> Email addresses, planned trading volume, and automation preferences
+                    previously submitted via waitlist forms.
                   </span>
                 </li>
               </ul>
@@ -296,7 +296,7 @@ export default function PrivacyPage() {
                 </li>
                 <li className="flex items-start gap-3">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-accent mt-2.5 flex-shrink-0" />
-                  <span><strong className="text-content-primary font-medium">Cloud Hosting &amp; Transactional Infrastructure:</strong> Vercel (application hosting and cookie-free first-party web analytics), Supabase (encrypted database storage), and Resend (transactional account and waitlist emails), operating under strict data processing agreements.</span>
+                  <span><strong className="text-content-primary font-medium">Cloud Hosting &amp; Transactional Infrastructure:</strong> Vercel (application hosting and cookie-free first-party web analytics), Supabase (encrypted database storage), and Resend (transactional account emails), operating under strict data processing agreements.</span>
                 </li>
               </ul>
             </section>

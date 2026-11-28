@@ -159,7 +159,7 @@ describe("Dashboard Overview (/dashboard)", () => {
 
     render(<DashboardOverviewPage />);
 
-    expect(await screen.findByText(/Your subscription payment is past due/)).toBeInTheDocument();
+    expect(await screen.findByText("Your subscription payment is past due. Please update billing.")).toBeInTheDocument();
   });
 
   it("treats revoked API keys as disconnected in banner and checklist", async () => {

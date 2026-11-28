@@ -306,10 +306,15 @@ export default function AccountSettings() {
                 <p className="text-sm font-semibold text-foreground truncate" title={userInfo?.email}>
                   {userInfo?.email || "Loading..."}
                 </p>
-                <p className={`text-xs ${userInfo?.email_verified ? "text-emerald-500" : "text-amber-500 font-medium"}`}>
-                  {userInfo?.email_verified
-                    ? "✓ Authoritative financial execution authorized"
-                    : "⚠️ Action Required: Email Unverified. Trading Disabled"}
+                <p className={`flex items-start gap-1.5 text-xs ${userInfo?.email_verified ? "text-emerald-500" : "text-amber-500 font-medium"}`}>
+                  {userInfo?.email_verified ? (
+                    <CheckCircle2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>{userInfo?.email_verified
+                    ? "Authoritative financial execution authorized"
+                    : "Action Required: Email Unverified. Trading Disabled"}</span>
                 </p>
               </div>
 

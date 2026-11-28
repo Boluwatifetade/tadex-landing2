@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Hero from '@/components/Hero';
 import ExchangeTrustStrip from '@/components/ExchangeTrustStrip';
@@ -13,8 +13,6 @@ import ProviderBridgeBanner from '@/components/ProviderBridgeBanner';
 import FAQ from '@/components/FAQ';
 import FinalCTA from '@/components/FinalCTA';
 import Footer from '@/components/Footer';
-import WaitlistModal from '@/components/WaitlistModal';
-import PlanWaitlistModal from '@/components/PlanWaitlistModal';
 import TadexLogo from '@/components/ui/TadexLogo';
 
 const NAV_ITEMS = [
@@ -26,35 +24,26 @@ const NAV_ITEMS = [
 ];
 
 export default function Home() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<string>('');
-  const [activeSection, setActiveSection] = useState<string>('what-tadex-does');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const scrollToSection = (sectionId: string) => {
-    setActiveSection(sectionId);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileMenuOpen(false);
+    };
+    desktop.addEventListener?.('change', closeOnDesktop);
+    return () => desktop.removeEventListener?.('change', closeOnDesktop);
+  }, []);
+
+  const mobileMenuButton = useRef<HTMLButtonElement>(null);
+  const closeMobileMenu = () => {
     setMobileMenuOpen(false);
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const handlePlanSelect = (planId: string) => {
-    setSelectedPlan(planId);
-    setIsPlanModalOpen(true);
-  };
-
-  const closePlanModal = () => {
-    setIsPlanModalOpen(false);
-    setTimeout(() => {
-      setSelectedPlan('');
-    }, 300);
+    mobileMenuButton.current?.focus();
   };
 
   return (
-    <div className="min-h-screen bg-surface-canvas font-sans text-content-primary">
+    <div id="top" onKeyDown={(event) => { if (event.key === "Escape" && mobileMenuOpen) closeMobileMenu(); }} className="min-h-screen bg-surface-canvas font-sans text-content-primary">
       {/* B10: Skip to content link for keyboard users */}
       <a
         href="#main-content"
@@ -70,35 +59,18 @@ export default function Home() {
           className="pointer-events-auto flex items-center justify-between md:justify-start gap-6 w-full max-w-5xl md:w-auto bg-surface-primary/85 backdrop-blur-md border border-surface-elevated rounded-2xl px-4 py-2"
         >
           {/* Logo */}
-          <button
-            type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent rounded-lg"
-          >
+          <a href="#top" className="flex items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-brand-accent">
             <TadexLogo size={32} />
             <span className="title-2 text-content-primary">Tadex</span>
-          </button>
+          </a>
 
           {/* Desktop Navigation Links */}
           <div className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => {
-              const isCurrent = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => scrollToSection(item.id)}
-                  aria-current={isCurrent ? 'location' : undefined}
-                  className={`title-4 px-3 py-2 rounded-lg transition-colors duration-300 ease-weighted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
-                    isCurrent
-                      ? 'text-content-primary bg-surface-secondary'
-                      : 'text-content-secondary hover:text-content-primary hover:bg-surface-subtle'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+            {NAV_ITEMS.map((item) => (
+              <a key={item.id} href={`#${item.id}`} className="title-4 px-3 py-2 rounded-lg text-content-secondary hover:text-content-primary hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-brand-accent">
+                {item.label}
+              </a>
+            ))}
           </div>
 
           {/* Desktop Actions */}
@@ -113,7 +85,7 @@ export default function Home() {
               href="/register"
               className="bg-brand-accent hover:bg-brand-accentHover text-content-inverted button-sm px-4 py-2 rounded-xl transition-[background-color,transform] duration-300 ease-weighted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
-              Start Free
+              Start free
             </Link>
           </div>
 
@@ -122,23 +94,25 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
+              ref={mobileMenuButton}
+              aria-controls="mobile-navigation"
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               className="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-subtle border border-surface-elevated text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
               <span className="relative w-5 h-4 block">
                 <span
-                  className={`absolute left-0 w-5 h-0.5 bg-content-primary transition-transform duration-500 ease-weighted ${
+                  className={`absolute left-0 w-5 h-0.5 bg-content-primary motion-safe:transition-transform duration-300 ease-weighted ${
                     mobileMenuOpen ? 'top-2 rotate-45' : 'top-0.5 rotate-0'
                   }`}
                 />
                 <span
-                  className={`absolute left-0 top-2 w-5 h-0.5 bg-content-primary transition-opacity duration-300 ease-weighted ${
+                  className={`absolute left-0 top-2 w-5 h-0.5 bg-content-primary motion-safe:transition-opacity duration-300 ease-weighted ${
                     mobileMenuOpen ? 'opacity-0' : 'opacity-100'
                   }`}
                 />
                 <span
-                  className={`absolute left-0 w-5 h-0.5 bg-content-primary transition-transform duration-500 ease-weighted ${
+                  className={`absolute left-0 w-5 h-0.5 bg-content-primary motion-safe:transition-transform duration-300 ease-weighted ${
                     mobileMenuOpen ? 'top-2 -rotate-45' : 'top-3.5 rotate-0'
                   }`}
                 />
@@ -148,10 +122,12 @@ export default function Home() {
         </nav>
       </header>
 
-      {/* B7: Full-Height Mobile Menu Panel with Staggered Link Entrance (60ms steps, 24px rise) */}
+      {/* B7: Mobile navigation panel */}
       <div
+        id="mobile-navigation"
+        inert={!mobileMenuOpen}
         aria-hidden={!mobileMenuOpen}
-        className={`fixed inset-0 z-40 md:hidden bg-surface-canvas/95 backdrop-blur-xl transition-opacity duration-500 ease-weighted ${
+        className={`fixed inset-0 z-40 overflow-y-auto md:hidden bg-surface-canvas/95 backdrop-blur-xl motion-safe:motion-safe:transition-opacity duration-300 ease-weighted ${
           mobileMenuOpen
             ? 'opacity-100 pointer-events-auto'
             : 'opacity-0 pointer-events-none'
@@ -159,24 +135,11 @@ export default function Home() {
       >
         <div className="flex flex-col justify-between h-full pt-24 pb-10 px-6">
           <div className="space-y-4">
-            {NAV_ITEMS.map((item, idx) => {
-              const delayMs = Math.min(idx * 60, 400);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => scrollToSection(item.id)}
-                  style={{ transitionDelay: mobileMenuOpen ? `${delayMs}ms` : '0ms' }}
-                  className={`block w-full text-left heading-4 text-content-primary py-2 transition-[transform,opacity] duration-500 ease-weighted motion-reduce:transition-none ${
-                    mobileMenuOpen
-                      ? 'opacity-100 translate-y-0'
-                      : 'opacity-0 translate-y-6'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+            {NAV_ITEMS.map((item) => (
+              <a key={item.id} href={`#${item.id}`} onClick={closeMobileMenu} className="block py-2 heading-4 text-content-primary focus-visible:ring-2 focus-visible:ring-brand-accent">
+                {item.label}
+              </a>
+            ))}
           </div>
 
           <div className="space-y-3 pt-6">
@@ -194,7 +157,7 @@ export default function Home() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-center bg-brand-accent text-content-inverted button-md py-3 rounded-xl"
               >
-                Register
+                Start free
               </Link>
             </div>
           </div>
@@ -202,7 +165,7 @@ export default function Home() {
       </div>
 
       {/* Main Content */}
-      <main id="main-content" className="relative">
+      <main id="main-content" tabIndex={-1} inert={mobileMenuOpen} className="relative [&_section[id]]:scroll-mt-24">
         {/* Section 1: Hero */}
         <Hero />
 
@@ -222,7 +185,7 @@ export default function Home() {
         <WhoThisIsFor />
 
         {/* Section 6: Pricing */}
-        <Pricing onPlanSelect={handlePlanSelect} />
+        <Pricing />
 
         {/* Section 6b: Signal Provider Bridge Banner */}
         <ProviderBridgeBanner />
@@ -236,19 +199,6 @@ export default function Home() {
 
       {/* Footer */}
       <Footer />
-
-      {/* General Waitlist Modal */}
-      <WaitlistModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
-
-      {/* Plan-Specific Waitlist Modal */}
-      <PlanWaitlistModal
-        isOpen={isPlanModalOpen}
-        onClose={closePlanModal}
-        selectedPlan={selectedPlan}
-      />
     </div>
   );
 }

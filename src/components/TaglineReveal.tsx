@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 const TAGLINE_LINES = [
-  'Every signal read in milliseconds.',
-  'Every rule enforced before a single order hits your exchange.',
+  'A signal comes in.',
+  'Your rules guide what happens next.',
 ];
 
 const ALL_WORDS = TAGLINE_LINES.flatMap((line, lineIdx) =>

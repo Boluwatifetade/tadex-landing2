@@ -33,7 +33,7 @@ export default function ProviderFooter() {
               <span className="title-1 text-content-primary">Tadex for Providers</span>
             </div>
             <p className="body-6 text-content-secondary max-w-sm">
-              Automate billing, access, and execution for your signal community.
+              Automate signal execution for your Telegram community.
             </p>
             <div className="caption-4 text-content-muted pt-1">
               Location: Lagos, Nigeria
@@ -85,10 +85,6 @@ export default function ProviderFooter() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 caption-4 text-content-muted">
           <div>
             © 2026 Voreza Technologies. All rights reserved.
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-brand-accent" />
-            <span className="text-content-secondary caption-3">All systems operational</span>
           </div>
         </div>
       </div>
