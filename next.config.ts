@@ -4,15 +4,21 @@ import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants
 const PRODUCTION_API_HOST = "api.tadexapp.com";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+const config: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] }];
+  },
+};
+
 export default function nextConfig(phase: string): NextConfig {
   const isBuild = phase === PHASE_PRODUCTION_BUILD;
   const isDevelopment = phase === PHASE_DEVELOPMENT_SERVER;
-  if (!isBuild && !isDevelopment) return {};
+  if (!isBuild && !isDevelopment) return config;
 
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
   if (!configured) {
     if (isBuild) throw new Error("Set NEXT_PUBLIC_API_BASE_URL explicitly before building Tadex.");
-    return {};
+    return config;
   }
 
   let api: URL;
@@ -32,5 +38,5 @@ export default function nextConfig(phase: string): NextConfig {
   if (apiHost === PRODUCTION_API_HOST && (isDevelopment || environment !== "production")) {
     throw new Error("The Tadex production API requires an explicit production deployment environment.");
   }
-  return {};
+  return config;
 }

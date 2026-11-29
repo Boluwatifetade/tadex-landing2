@@ -65,7 +65,7 @@ describe("ForgotPasswordPage", () => {
   });
 
   it("handles 429 rate limit error", async () => {
-    vi.spyOn(apiClientModule, "apiClient").mockRejectedValue(new Error("Request failed: 429"));
+    vi.spyOn(apiClientModule, "apiClient").mockRejectedValue(new apiClientModule.ApiError("Too many requests", 429));
 
     render(<ForgotPasswordPage />);
 

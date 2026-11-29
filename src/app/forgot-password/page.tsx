@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, ApiError } from "@/lib/api-client";
 import { forgotPasswordSchema, type ForgotPasswordFormData } from "@/lib/schemas/auth";
 
 function ForgotPasswordForm() {
@@ -39,8 +39,8 @@ function ForgotPasswordForm() {
 
       // Strict anti-enumeration: always display success confirmation
       setSubmitted(true);
-    } catch (err: any) {
-      if (err.message && err.message.includes("429")) {
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 429) {
         setErrorMessage("Too many password reset requests. Please wait 15 minutes before trying again.");
       } else {
         // Anti-enumeration: display success even on generic API failures unless locked out

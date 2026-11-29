@@ -1,4 +1,3 @@
-import AdminBillingNav from "@/components/admin/AdminBillingNav";
 import AdminPlatformFeesView from "@/components/admin/AdminPlatformFeesView";
 import { Settings2 } from "lucide-react";
 
@@ -20,9 +19,6 @@ export default function AdminFeesPage() {
           Manage platform fee configurations, revenue split distributions, and fee change history.
         </p>
       </div>
-
-      {/* Subnavigation */}
-      <AdminBillingNav />
 
       {/* Fees View */}
       <AdminPlatformFeesView />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { AdminReconcilePaymentResponse } from "@/types/admin";
@@ -23,6 +24,7 @@ export default function AdminReconcileModal({
 }: AdminReconcileModalProps) {
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useModalFocus(true, () => { if (!isSubmitting) onCancel(); });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -53,6 +55,8 @@ export default function AdminReconcileModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="reconcile-modal-title"

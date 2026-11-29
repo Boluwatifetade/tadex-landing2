@@ -1,4 +1,3 @@
-import AdminBillingNav from "@/components/admin/AdminBillingNav";
 import AdminTransactionsTable from "@/components/admin/AdminTransactionsTable";
 import { Receipt } from "lucide-react";
 
@@ -20,9 +19,6 @@ export default function AdminTransactionsPage() {
           Monitor payment settlements, gateway webhooks, split distributions, and manual reconciliations.
         </p>
       </div>
-
-      {/* Subnavigation */}
-      <AdminBillingNav />
 
       {/* Transactions Table */}
       <AdminTransactionsTable />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { Settings2, Loader2 } from "lucide-react";
@@ -25,6 +26,7 @@ export default function AdminSetSubscriptionStatusModal({
   const [status, setStatus] = useState(currentStatus || "active");
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useModalFocus(true, () => { if (!isSubmitting) onCancel(); });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const statusOptions = [
@@ -61,6 +63,8 @@ export default function AdminSetSubscriptionStatusModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="set-status-title"

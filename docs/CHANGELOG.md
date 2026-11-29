@@ -4,6 +4,17 @@ All notable changes to the Tadex Web Frontend (`tadex-landing2`) will be documen
 
 ---
 
+## [Frontend privacy and workspace navigation] - 2026-11-28
+
+- Restricted analytics to public page views, stripped URL query strings and fragments, and set a no-referrer response policy.
+- Mapped API errors to safe messages and removed raw webhook diagnostics from the Admin interface. The backend must omit sensitive diagnostics from browser responses.
+- Shared current-device sign-out across Dashboard and Admin, and restricted Telegram pairing links to approved Telegram hosts.
+- Grouped Settings into Account, Connections, and Security. Added shared subnavigation for Admin Billing, Execution, and Providers while preserving existing URLs.
+- Matched loading skeletons across the provider queues and added keyboard focus and Escape handling to the primary Admin confirmations.
+- Authentication, staging payment callbacks, and backend access controls still require live staging verification.
+
+---
+
 ## [Dashboard wording and layout] - 2026-11-28
 
 - Moved exchange information out of the global header and into Trading and Overview. Test mode stays visible alongside the exchange name.

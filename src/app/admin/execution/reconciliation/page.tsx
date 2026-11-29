@@ -12,7 +12,6 @@ import {
   ListChecks,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import AdminExecutionNav from "@/components/admin/AdminExecutionNav";
 import { ExecutionReconciliationResponse } from "@/types/admin";
 import { apiClient } from "@/lib/api-client";
 
@@ -72,8 +71,6 @@ export default function AdminExecutionReconciliationPage() {
           <span>Refresh Audit</span>
         </Button>
       </div>
-
-      <AdminExecutionNav />
 
       {error && (
         <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-center justify-between">

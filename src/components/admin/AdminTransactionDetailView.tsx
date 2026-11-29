@@ -18,12 +18,7 @@ import {
   User,
   Radio,
   ScrollText,
-  Copy,
-  Check,
-  Code,
   ShieldAlert,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 
 interface AdminTransactionDetailViewProps {
@@ -38,9 +33,6 @@ export default function AdminTransactionDetailView({ transactionId }: AdminTrans
 
   // Modals & UI toggles
   const [isReconcileModalOpen, setIsReconcileModalOpen] = useState(false);
-  const [isPayloadOpen, setIsPayloadOpen] = useState(true);
-  const [isCopied, setIsCopied] = useState(false);
-
   const fetchTransaction = useCallback(async () => {
     setIsLoading(true);
     setErrorMsg(null);
@@ -89,14 +81,6 @@ export default function AdminTransactionDetailView({ transactionId }: AdminTrans
     } catch {
       return `${curr.toUpperCase()} ${val.toFixed(2)}`;
     }
-  };
-
-  const handleCopyJson = () => {
-    if (!tx) return;
-    const jsonStr = JSON.stringify(tx.raw_webhook_payload || tx.meta || {}, null, 2);
-    navigator.clipboard.writeText(jsonStr);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
   };
 
   const getStatusBadge = (status: string) => {
@@ -244,7 +228,7 @@ export default function AdminTransactionDetailView({ transactionId }: AdminTrans
           <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <h4 className="font-bold">Gateway Settlement Failure</h4>
-            <p className="leading-relaxed">{tx.error_message}</p>
+            <p className="leading-relaxed">The payment provider reported a processing error.</p>
             {tx.manual_review_status && (
               <p className="text-[11px] font-mono">Manual Review Status: {tx.manual_review_status}</p>
             )}
@@ -388,47 +372,6 @@ export default function AdminTransactionDetailView({ transactionId }: AdminTrans
           </CardContent>
         </Card>
       </div>
-
-      {/* Raw Webhook Payload & Diagnostics (Collapsible) */}
-      <Card className="border-border bg-card shadow-xs">
-        <CardHeader className="p-4 border-b border-border">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Code className="h-4 w-4 text-primary" />
-              <CardTitle className="text-xs font-bold uppercase">Raw Webhook Payload & Diagnostics</CardTitle>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopyJson}
-                className="text-xs flex items-center gap-1.5 h-7 px-2.5"
-              >
-                {isCopied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
-                <span>{isCopied ? "Copied" : "Copy JSON"}</span>
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsPayloadOpen(!isPayloadOpen)}
-                className="text-xs h-7 px-2"
-              >
-                {isPayloadOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-
-        {isPayloadOpen && (
-          <CardContent className="p-4">
-            <pre className="p-4 rounded-lg bg-muted/40 border border-border text-[11px] font-mono text-foreground overflow-x-auto max-h-96 leading-relaxed">
-              {JSON.stringify(tx.raw_webhook_payload || tx.meta || { note: "No webhook payload captured" }, null, 2)}
-            </pre>
-          </CardContent>
-        )}
-      </Card>
 
       {/* Recent Audit Logs */}
       <Card className="border-border bg-card shadow-xs">

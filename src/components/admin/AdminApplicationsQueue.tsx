@@ -1,5 +1,7 @@
 "use client";
 
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+
 import { useEffect, useState, useCallback } from "react";
 import { apiClient } from "@/lib/api-client";
 import {
@@ -205,7 +207,7 @@ export default function AdminApplicationsQueue({ initialStatusFilter }: AdminApp
       )}
 
       {/* Status Filter Tabs */}
-      <div className="flex items-center gap-1.5 p-1 bg-muted/40 rounded-xl border border-border/60 w-fit">
+      <div className="flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-border/60 bg-muted/40 p-1">
         {filterTabs.map((tab) => (
           <button
             key={tab.id}
@@ -227,10 +229,7 @@ export default function AdminApplicationsQueue({ initialStatusFilter }: AdminApp
       {/* Applications List */}
       <Card className="border-border bg-card shadow-xs overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground space-y-3">
-            <Loader2 className="h-7 w-7 animate-spin text-primary" />
-            <p className="text-xs">Loading application submissions...</p>
-          </div>
+          <div className="p-4"><DashboardSkeleton label="Loading applications" /></div>
         ) : fetchError ? (
           <div role="alert" className="p-8 text-center text-destructive space-y-3">
             <AlertTriangle className="h-6 w-6 mx-auto" />

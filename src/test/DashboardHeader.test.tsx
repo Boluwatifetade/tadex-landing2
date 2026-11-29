@@ -35,7 +35,7 @@ describe("DashboardHeader (Option A Shell)", () => {
 
     // Standard navigation destinations
     expect(screen.getAllByText("Overview").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("API Keys").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Connections").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Trading").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Browse Providers").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Provider Portal").length).toBeGreaterThan(0);
@@ -100,7 +100,7 @@ describe("DashboardHeader (Option A Shell)", () => {
 
     // Verify all 7 destinations are accessible in mobile view
     expect(screen.getAllByRole("link", { name: /overview/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: /api keys/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /connections/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /trading/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /browse providers/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /provider portal/i }).length).toBeGreaterThan(0);

@@ -14,7 +14,7 @@ function ProvidersPageContent() {
 
 export default function AdminProvidersPage() {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div>
       <Suspense
         fallback={
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground space-y-3">
@@ -25,6 +25,6 @@ export default function AdminProvidersPage() {
       >
         <ProvidersPageContent />
       </Suspense>
-    </main>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { apiClient, refreshAccessToken } from "@/lib/api-client";
+import { apiClient, refreshAccessToken, signOutCurrentSession } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/auth-store";
 
 describe("apiClient", () => {
@@ -21,6 +21,42 @@ describe("apiClient", () => {
     await expect(first).resolves.toBeNull();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("finishes an in-flight refresh before revoking the current cookie and blocks new refreshes", async () => {
+    let finish!: (response: Response) => void;
+    globalThis.fetch = vi.fn()
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const pendingRefresh = refreshAccessToken();
+    const signingOut = signOutCurrentSession();
+    expect(signOutCurrentSession()).toBe(signingOut);
+    await expect(refreshAccessToken()).resolves.toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    finish(new Response(JSON.stringify({ access_token: "fixture-token" })));
+    await pendingRefresh;
+    await signingOut;
+
+    expect(fetch).toHaveBeenNthCalledWith(2, expect.stringMatching(/\/auth\/logout$/),
+      expect.objectContaining({ method: "POST", credentials: "include" }));
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it("does not claim sign-out success when the server cannot revoke the cookie", async () => {
+    useAuthStore.getState().setAccessToken("fixture-token");
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 503 }));
+    await expect(signOutCurrentSession()).rejects.toMatchObject({ status: 503 });
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  });
+
+  it("does not surface internal object values or message strings", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      detail: { message: "Internal diagnostic fixture", nested: { note: "private diagnostic fixture" } },
+    }), { status: 500 }));
+    await expect(apiClient("/me")).rejects.toMatchObject({
+      status: 500, message: "We couldn’t complete that request. Try again.",
+    });
   });
 
   it("preserves structured HTTP errors", async () => {
@@ -144,7 +180,7 @@ describe("apiClient", () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
-  it("extracts message from structured object detail error responses (e.g. 403 EMAIL_VERIFICATION_REQUIRED)", async () => {
+  it("maps a known API error code to a safe message", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce({
       status: 403,
       ok: false,
@@ -158,11 +194,11 @@ describe("apiClient", () => {
     globalThis.fetch = fetchMock;
 
     await expect(apiClient("/billing/checkout", { method: "POST" })).rejects.toThrow(
-      "Please verify your email before initiating checkout. Check your inbox or request a new link."
+      "Verify your email before continuing. Check your inbox or request a new link."
     );
   });
 
-  it("extracts message from array detail error responses", async () => {
+  it("keeps backend validation details out of user-facing errors", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce({
       status: 422,
       ok: false,
@@ -176,7 +212,7 @@ describe("apiClient", () => {
     globalThis.fetch = fetchMock;
 
     await expect(apiClient("/some-endpoint", { method: "POST" })).rejects.toThrow(
-      "Field 'amount' is required, Field 'currency' is invalid"
+      "Check your details and try again."
     );
   });
 });

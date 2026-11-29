@@ -112,9 +112,9 @@ describe("Phase Admin-4b: Execution Overview & Read-Only Grid Tests", () => {
 
   it("renders sub-navigation tabs for System Controls, Telemetry, and Reconciliation", () => {
     render(<AdminExecutionNav />);
-    expect(screen.getByText("System Controls & Kill Switch")).toBeDefined();
-    expect(screen.getByText("Pipeline Health & Telemetry")).toBeDefined();
-    expect(screen.getByText("Position Reconciliation")).toBeDefined();
+    expect(screen.getByText("Controls")).toBeDefined();
+    expect(screen.getByText("Pipeline health")).toBeDefined();
+    expect(screen.getByText("Position checks")).toBeDefined();
   });
 
   it("dynamically renders the 6 live read-only controls while filtering out operational controls", () => {

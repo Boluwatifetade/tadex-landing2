@@ -2,16 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { signOutCurrentSession } from "@/lib/api-client";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuthStore } from "@/lib/auth-store";
 import { Button } from "@/components/ui/button";
 import {
   Shield,
   LayoutDashboard,
   Users,
   Radio,
-  FileCheck,
-  ShieldCheck,
   CreditCard,
   Zap,
   ScrollText,
@@ -29,12 +27,23 @@ interface AdminHeaderProps {
 export default function AdminHeader({ adminEmail }: AdminHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const clearAuth = useAuthStore((state) => state.clear);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleLogout = () => {
-    clearAuth();
-    router.push("/login");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    setLogoutError(false);
+    try {
+      await signOutCurrentSession();
+      router.replace("/login");
+    } catch {
+      setLogoutError(true);
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   const navLinks = [
@@ -52,13 +61,13 @@ export default function AdminHeader({ adminEmail }: AdminHeaderProps) {
     },
     {
       href: "/admin/billing/transactions",
-      label: "Billing & Revenue",
+      label: "Billing",
       icon: CreditCard,
       active: pathname.startsWith("/admin/billing"),
     },
     {
       href: "/admin/execution",
-      label: "System Controls",
+      label: "Execution",
       icon: Zap,
       active: pathname.startsWith("/admin/execution"),
     },
@@ -66,20 +75,9 @@ export default function AdminHeader({ adminEmail }: AdminHeaderProps) {
       href: "/admin/providers",
       label: "Providers",
       icon: Radio,
-      active: pathname === "/admin/providers",
+      active: pathname.startsWith("/admin/providers"),
     },
-    {
-      href: "/admin/providers/applications",
-      label: "Applications",
-      icon: FileCheck,
-      active: pathname.startsWith("/admin/providers/applications"),
-    },
-    {
-      href: "/admin/providers/verification-queue",
-      label: "Verification Queue",
-      icon: ShieldCheck,
-      active: pathname.startsWith("/admin/providers/verification-queue"),
-    },
+
   ];
 
   const comingSoonStubs = [
@@ -165,6 +163,7 @@ export default function AdminHeader({ adminEmail }: AdminHeaderProps) {
             variant="ghost"
             size="sm"
             onClick={handleLogout}
+            disabled={isLoggingOut}
             className="text-xs flex items-center gap-1 text-muted-foreground hover:text-destructive"
           >
             <LogOut className="h-3.5 w-3.5" />
@@ -250,6 +249,7 @@ export default function AdminHeader({ adminEmail }: AdminHeaderProps) {
               variant="outline"
               size="sm"
               onClick={handleLogout}
+              disabled={isLoggingOut}
               className="w-full text-xs text-destructive hover:text-destructive flex items-center justify-center gap-1.5"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -258,6 +258,11 @@ export default function AdminHeader({ adminEmail }: AdminHeaderProps) {
           </div>
         </div>
       )}
+        {logoutError && (
+          <p role="alert" className="mx-auto max-w-7xl px-4 py-2 text-sm text-destructive sm:px-6">
+            We couldn’t sign you out. Try again.
+          </p>
+        )}
     </header>
   );
 }

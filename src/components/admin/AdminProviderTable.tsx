@@ -1,5 +1,7 @@
 "use client";
 
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+
 import { useEffect, useState, useCallback } from "react";
 import { apiClient } from "@/lib/api-client";
 import { AdminProviderDetailOut, AdminProviderListResponse } from "@/types/admin";
@@ -195,10 +197,7 @@ export default function AdminProviderTable({ initialStatusFilter }: AdminProvide
       {/* Data Table */}
       <Card className="border-border bg-card shadow-xs overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground space-y-3">
-            <Loader2 className="h-7 w-7 animate-spin text-primary" />
-            <p className="text-xs">Loading provider records...</p>
-          </div>
+          <div className="p-4"><DashboardSkeleton label="Loading providers" /></div>
         ) : fetchError ? (
           <div role="alert" className="p-8 text-center text-destructive space-y-3">
             <AlertTriangle className="h-6 w-6 mx-auto" />

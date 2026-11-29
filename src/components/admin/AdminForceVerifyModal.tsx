@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
@@ -20,6 +21,7 @@ export default function AdminForceVerifyModal({
 }: AdminForceVerifyModalProps) {
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useModalFocus(true, () => { if (!isSubmitting) onCancel(); });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,6 +49,8 @@ export default function AdminForceVerifyModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="force-verify-title"

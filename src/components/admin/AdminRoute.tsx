@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/auth-store";
 import { ShieldAlert, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,8 +42,7 @@ export default function AdminRoute({ children }: { children: React.ReactNode }) 
       } catch (err: unknown) {
         if (!isMounted) return;
         setIsAdmin(false);
-        const msg = err instanceof Error ? err.message : "Authentication required";
-        if (msg.includes("401") || msg.toLowerCase().includes("unauthorized") || !accessToken) {
+        if ((err instanceof ApiError && err.status === 401) || !useAuthStore.getState().accessToken) {
           router.replace("/login");
         } else {
           router.replace("/dashboard");

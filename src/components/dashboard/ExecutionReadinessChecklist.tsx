@@ -72,7 +72,7 @@ export default function ExecutionReadinessChecklist({
         ? (telegramUsername ? `@${telegramUsername.replace(/^@/, "")}` : "Telegram linked")
         : "Link Telegram to get trade alerts.",
       completed: telegramLinked,
-      href: "/dashboard/settings",
+      href: "/dashboard/settings/connections",
       actionText: telegramLinked ? "Linked" : "Link Telegram",
     },
     {

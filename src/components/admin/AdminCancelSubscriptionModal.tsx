@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { ShieldAlert, AlertTriangle, Loader2 } from "lucide-react";
@@ -23,6 +24,7 @@ export default function AdminCancelSubscriptionModal({
   const [mode, setMode] = useState<"immediate" | "period_end">("immediate");
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useModalFocus(true, () => { if (!isSubmitting) onCancel(); });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -50,6 +52,8 @@ export default function AdminCancelSubscriptionModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="cancel-sub-title"

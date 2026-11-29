@@ -3,12 +3,6 @@ import { useAuthStore } from "./auth-store";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, "") || "http://localhost:8000/api/v1";
 
-interface ApiEnvelope<T> {
-  success?: boolean;
-  data?: T;
-  error?: { message: string; code?: string };
-}
-
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
@@ -16,9 +10,49 @@ export class ApiError extends Error {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined;
+}
+
+function responseError(status: number, body: unknown): ApiError {
+  const payload = asRecord(body);
+  const rawCode = asRecord(payload?.error)?.code ?? asRecord(payload?.detail)?.code ?? payload?.code;
+  const code = typeof rawCode === "string" && /^[a-z][a-z0-9_]{0,63}$/i.test(rawCode) ? rawCode : undefined;
+  const messageByStatus: Partial<Record<number, string>> = {
+    400: "Check your details and try again.",
+    401: "Sign in or check your credentials and try again.",
+    403: "You don’t have permission to do that.",
+    404: "We couldn’t find what you requested.",
+    409: "This has changed. Refresh the page and try again.",
+    422: "Check your details and try again.",
+    429: "Too many requests. Wait a moment and try again.",
+  };
+  const message = code?.toUpperCase() === "EMAIL_VERIFICATION_REQUIRED"
+    ? "Verify your email before continuing. Check your inbox or request a new link."
+    : messageByStatus[status] ?? "We couldn’t complete that request. Try again.";
+  return new ApiError(message, status, code);
+}
+
 let refreshRequest: { version: number; promise: Promise<string | null> } | undefined;
+let logoutRequest: Promise<void> | undefined;
+
+export function signOutCurrentSession(): Promise<void> {
+  if (logoutRequest) return logoutRequest;
+  const { sessionVersion } = useAuthStore.getState();
+  logoutRequest = Promise.resolve(refreshRequest?.promise)
+    .then(async () => {
+      if (useAuthStore.getState().sessionVersion !== sessionVersion) throw new Error("Session changed");
+      await apiClient("/auth/logout", { method: "POST" }, { skipAuth: true });
+      if (useAuthStore.getState().sessionVersion === sessionVersion) useAuthStore.getState().clear();
+    })
+    .finally(() => { logoutRequest = undefined; });
+  return logoutRequest;
+}
 
 export function refreshAccessToken(): Promise<string | null> {
+  if (logoutRequest) return Promise.resolve(null);
   const { sessionVersion } = useAuthStore.getState();
   if (refreshRequest?.version === sessionVersion) return refreshRequest.promise;
 
@@ -70,6 +104,7 @@ export async function apiClient<T>(
 
   // Access token expired mid-session -> silent refresh, then retry once.
   if (res.status === 401 && !skipAuth) {
+    if (logoutRequest) throw new Error("Signing out");
     const current = useAuthStore.getState();
     if (current.sessionVersion !== sessionVersion || options.signal?.aborted) throw new Error("Request superseded");
     const newToken = current.accessToken && current.accessToken !== token
@@ -90,31 +125,12 @@ export async function apiClient<T>(
   }
 
   if (!res.ok) {
-    let code: string | undefined;
-    let message = `Request failed with status ${res.status}`;
-    try {
-      const errJson = await res.json();
-      code = errJson?.error?.code ?? errJson?.detail?.code ?? errJson?.code;
-      if (typeof errJson.detail === "string") {
-        message = errJson.detail;
-      } else if (Array.isArray(errJson.detail) && errJson.detail.length > 0) {
-        message = errJson.detail.map((e: { msg?: string; message?: string }) => e.msg || e.message).join(", ");
-      } else if (errJson.detail && typeof errJson.detail === "object") {
-        const d = errJson.detail as Record<string, unknown>;
-        message = (d.message as string) || (d.code as string) || JSON.stringify(d);
-      } else if (errJson.error?.message) {
-        message = errJson.error.message;
-      } else if (errJson.message) {
-        message = errJson.message;
-      }
-    } catch {
-      /* non-JSON error body, keep default message */
-    }
-    throw new ApiError(message, res.status, code);
+    const body: unknown = await res.json().catch(() => null);
+    throw responseError(res.status, body);
   }
 
   const json = await res.json();
-  if (json?.success === false) throw new ApiError(json.error?.message || "Request failed", res.status, json.error?.code);
+  if (json?.success === false) throw responseError(res.status, json);
   if (json && typeof json === "object" && "data" in json && json.data !== undefined) {
     return json.data as T;
   }

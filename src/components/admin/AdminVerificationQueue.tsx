@@ -1,5 +1,7 @@
 "use client";
 
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+
 import { useEffect, useState, useCallback } from "react";
 import { apiClient } from "@/lib/api-client";
 import { httpsDestination, telegramDestination } from "@/lib/navigation-safety";
@@ -232,10 +234,7 @@ export default function AdminVerificationQueue() {
 
       {/* Verification Queue Items */}
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-24 text-muted-foreground space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-sm">Loading verification evidence dossiers...</p>
-        </div>
+        <div className="p-4"><DashboardSkeleton label="Loading verification queue" /></div>
       ) : fetchError ? (
         <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 text-center text-destructive space-y-3 max-w-2xl mx-auto">
           <AlertTriangle className="h-6 w-6 mx-auto" />

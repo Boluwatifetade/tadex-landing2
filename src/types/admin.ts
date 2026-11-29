@@ -417,7 +417,6 @@ export interface AdminTransactionDetailOut {
   error_message?: string | null;
   manual_review_status?: string | null;
   meta?: Record<string, unknown> | null;
-  raw_webhook_payload?: Record<string, unknown> | null;
   created_at: string;
   updated_at?: string | null;
   associated_subscription?: AdminUserSubscriptionOut | null;

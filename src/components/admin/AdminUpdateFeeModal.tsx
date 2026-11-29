@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { AdminPlatformFeeConfigOut } from "@/types/admin";
@@ -26,6 +27,7 @@ export default function AdminUpdateFeeModal({
   const [reason, setReason] = useState("");
   const [isAcknowledged, setIsAcknowledged] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useModalFocus(true, () => { if (!isSubmitting) onCancel(); });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleCurrencyChange = (curr: "NGN" | "USDT") => {
@@ -76,6 +78,8 @@ export default function AdminUpdateFeeModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="update-fee-title"

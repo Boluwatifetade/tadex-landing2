@@ -1,11 +1,5 @@
-"use client";
-
-import ApiKeyManager from "@/components/dashboard/ApiKeyManager";
+import { redirect } from "next/navigation";
 
 export default function KeysPage() {
-  return (
-    <div className="space-y-6">
-      <ApiKeyManager />
-    </div>
-  );
+  redirect("/dashboard/settings/connections");
 }

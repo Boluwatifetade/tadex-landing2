@@ -1,4 +1,3 @@
-import AdminBillingNav from "@/components/admin/AdminBillingNav";
 import AdminSubscriptionLedgerTable from "@/components/admin/AdminSubscriptionLedgerTable";
 import { Radio } from "lucide-react";
 
@@ -20,9 +19,6 @@ export default function AdminSubscriptionsPage() {
           Inspect platform-wide subscriber active periods, enforce cancellation timing, and override lifecycle statuses.
         </p>
       </div>
-
-      {/* Subnavigation */}
-      <AdminBillingNav />
 
       {/* Subscription Ledger Table */}
       <AdminSubscriptionLedgerTable />

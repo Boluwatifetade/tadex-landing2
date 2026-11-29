@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { signOutCurrentSession } from "@/lib/api-client";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -21,8 +22,6 @@ import {
   Activity,
 } from "lucide-react";
 
-import { useAuthStore } from "@/lib/auth-store";
-import { apiClient } from "@/lib/api-client";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/feature-flags";
 import TadexLogo from "@/components/ui/TadexLogo";
 import DashboardMobileNav from "@/components/dashboard/DashboardMobileNav";
@@ -46,7 +45,7 @@ interface NavItem {
 
 const TRADING_NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
-  { label: "API Keys", href: "/dashboard/keys", icon: KeyRound },
+  { label: "Connections", href: "/dashboard/settings/connections", icon: KeyRound },
   { label: "Browse Providers", href: "/dashboard/providers", icon: Users },
   { label: "Trading", href: "/dashboard/trading", icon: LineChart },
   {
@@ -94,7 +93,6 @@ export default function DashboardHeader({
 }: DashboardHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { clear } = useAuthStore();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -125,19 +123,24 @@ export default function DashboardHeader({
     ...(isAdmin ? ADMIN_NAV_ITEMS : []),
   ];
 
+  const [logoutError, setLogoutError] = useState(false);
+
   const handleLogout = async () => {
+    if (isLoggingOut) return;
     setIsLoggingOut(true);
+    setLogoutError(false);
     try {
-      await apiClient("/auth/logout", { method: "POST" });
-    } catch (err) {
-      console.error("Logout request failed:", err);
+      await signOutCurrentSession();
+      router.replace("/login");
+    } catch {
+      setLogoutError(true);
     } finally {
-      clear();
-      router.push("/login");
+      setIsLoggingOut(false);
     }
   };
 
   const isItemActive = (href: string) => {
+    if (href === "/dashboard/settings" && pathname === "/dashboard/settings/connections") return false;
     if (href === "/dashboard" || href === "/admin") {
       return pathname === href;
     }
@@ -418,6 +421,11 @@ export default function DashboardHeader({
               </button>
             </div>
           </div>
+        )}
+        {logoutError && (
+          <p role="alert" className="mx-auto max-w-7xl px-4 py-2 text-sm text-destructive sm:px-6">
+            We couldn’t sign you out. Try again.
+          </p>
         )}
       </header>
 

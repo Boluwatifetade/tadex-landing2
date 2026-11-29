@@ -12,7 +12,6 @@ import {
   Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import AdminExecutionNav from "@/components/admin/AdminExecutionNav";
 import { ExecutionHealthResponse } from "@/types/admin";
 import { apiClient } from "@/lib/api-client";
 
@@ -88,8 +87,6 @@ export default function AdminExecutionHealthPage() {
           </Button>
         </div>
       </div>
-
-      <AdminExecutionNav />
 
       {error && (
         <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-center justify-between">

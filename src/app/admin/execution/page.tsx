@@ -10,7 +10,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import AdminExecutionNav from "@/components/admin/AdminExecutionNav";
 import AdminKillSwitchCard from "@/components/admin/AdminKillSwitchCard";
 import AdminMonitoringControlsCard from "@/components/admin/AdminMonitoringControlsCard";
 import AdminCohortControlCard from "@/components/admin/AdminCohortControlCard";
@@ -116,9 +115,6 @@ export default function AdminExecutionPage() {
           <span>Refresh Controls</span>
         </Button>
       </div>
-
-      {/* Sub Navigation */}
-      <AdminExecutionNav />
 
       {/* Success Notification Banner */}
       {notification && (

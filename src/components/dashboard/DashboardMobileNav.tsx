@@ -34,8 +34,8 @@ export default function DashboardMobileNav({
       isActive: pathname?.startsWith("/dashboard/trading") ?? false,
     },
     {
-      label: "API Keys",
-      href: "/dashboard/keys",
+      label: "Connections",
+      href: "/dashboard/settings/connections",
       icon: KeyRound,
       isActive: pathname?.startsWith("/dashboard/keys") ?? false,
     },

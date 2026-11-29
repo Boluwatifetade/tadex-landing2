@@ -8,7 +8,7 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: vi.fn(),
 }));
 
-const mockTransactionDetail: AdminTransactionDetailOut = {
+const mockTransactionDetail: AdminTransactionDetailOut & { raw_webhook_payload: unknown } = {
   id: "tx-test-9988-7766-5544",
   user_id: "user-uuid-1234",
   user_email: "testtrader@example.com",
@@ -83,7 +83,8 @@ describe("AdminTransactionDetailView", () => {
     expect(screen.getByText("Customer Account")).toBeInTheDocument();
     expect(screen.getByText("Signal Provider")).toBeInTheDocument();
     expect(screen.getByText("Associated Subscription")).toBeInTheDocument();
-    expect(screen.getByText("Raw Webhook Payload & Diagnostics")).toBeInTheDocument();
+    expect(screen.queryByText(/charge.completed/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy JSON" })).not.toBeInTheDocument();
   });
 
   it("opens manual reconciliation modal, enforces min 3 chars reason, and calls reconcile endpoint", async () => {
